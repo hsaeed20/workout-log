@@ -1,11 +1,16 @@
+// Parts of the page this script uses.
 const form = document.querySelector("#entry-form");
 const statusMessage = document.querySelector("#status");
 const addButton = form.querySelector("button");
 const entryList = document.querySelector("#entry-list");
 const emptyMessage = document.querySelector("#empty-message");
-const ADD_COOLDOWN_MS = 2000;
+const storageWarning = document.querySelector("#storage-warning");
 
-// Every exercise added so far. Cleared by a refresh until saving is built in step 4.
+// Settings: the pause after each add, and the name the saved list is stored under.
+const ADD_COOLDOWN_MS = 2000;
+const STORAGE_KEY = "workout-log-entries";
+
+// A copy of the saved exercises, including past weeks. Change it only with updateEntries().
 let entries = [];
 
 // Uses local date parts. toISOString() uses UTC, which can be tomorrow's date.
@@ -61,6 +66,7 @@ for (const input of [form.elements.sets, form.elements.reps]) {
   });
 }
 
+// Custom message when the weight is over the limit.
 form.elements.weight.addEventListener("invalid", () => {
   const { weight } = form.elements;
   if (weight.validity.rangeOverflow) {
@@ -83,6 +89,7 @@ for (const input of [form.elements.sets, form.elements.reps, form.elements.weigh
   input.addEventListener("input", () => input.setCustomValidity(checkTypedNumber(input.value)));
 }
 
+// Custom messages for dates outside the current week or in the future.
 const dateInput = form.elements.date;
 dateInput.addEventListener("invalid", () => {
   if (dateInput.validity.rangeUnderflow) {
@@ -159,15 +166,88 @@ function formatDayLabel(dateText) {
   });
 }
 
+// Builds the line of text shown for one exercise in the list.
 function describeEntry(entry) {
   return `${formatDayLabel(entry.date)}: ${entry.exercise}, ${entry.sets} x ${entry.reps} at ${entry.weight} lb${describeTarget(entry)}`;
 }
 
-function addEntry(entry) {
-  entries.push({ id: Date.now(), ...entry });
+// Checks the shape of a saved entry, not the form's limits. That way, changing a
+// limit later doesn't make older workouts unreadable.
+function isValidEntry(entry) {
+  return entry !== null && typeof entry === "object" &&
+    Number.isFinite(entry.id) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && formatDate(parseDate(entry.date)) === entry.date &&
+    typeof entry.exercise === "string" && entry.exercise !== "" &&
+    [entry.sets, entry.reps, entry.weight].every((n) => Number.isInteger(n) && n >= 0) &&
+    typeof entry.target === "string" && /^(\d+-\d+)?$/.test(entry.target);
+}
+
+// Shows the red warning box about saved data.
+function showStorageWarning(text) {
+  storageWarning.textContent = text;
+  storageWarning.hidden = false;
+}
+
+// Writes the whole list to browser storage as text.
+function saveEntries(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+}
+
+// Reads the saved list. If any of it is damaged, the original is copied before it is
+// replaced with the readable entries. If the copy fails, the original is left alone.
+function loadEntries() {
+  const text = localStorage.getItem(STORAGE_KEY);
+  if (text === null) return [];
+
+  let saved = null;
+  try {
+    saved = JSON.parse(text);
+  } catch {
+    // Not valid JSON, so nothing in it can be recovered automatically.
+  }
+  const readable = Array.isArray(saved) ? saved.filter(isValidEntry) : [];
+  if (Array.isArray(saved) && readable.length === saved.length) return readable;
+
+  const backupKey = `${STORAGE_KEY}-damaged-${Date.now()}`;
+  localStorage.setItem(backupKey, text);
+  saveEntries(readable);
+  showStorageWarning(`Some saved workouts couldn't be read. Exercises recovered: ${readable.length}. The original data is kept in this browser's storage as "${backupKey}".`);
+  return readable;
+}
+
+// Applies a change to the latest saved list, not this tab's copy, so two open tabs
+// can't overwrite each other. Returns false if the browser couldn't save.
+function updateEntries(change) {
+  try {
+    const updated = change(loadEntries());
+    saveEntries(updated);
+    entries = updated;
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
+// Shows what is saved, when the page opens or another tab makes a change.
+function showSavedEntries() {
+  try {
+    entries = loadEntries();
+  } catch (error) {
+    console.error(error);
+    showStorageWarning("Your saved workouts couldn't be opened. They have not been changed. Try reloading the page.");
+  }
   render();
 }
 
+// Saves a new exercise and redraws the list. Returns false if it couldn't be saved.
+function addEntry(entry) {
+  const saved = updateEntries((list) => [...list, { id: Date.now(), ...entry }]);
+  render();
+  return saved;
+}
+
+// Deletes one exercise, unless it belongs to a locked past week.
 function deleteEntry(id) {
   checkForNewDay(); // run first, so its message can't replace the one set below
   const entry = entries.find((item) => item.id === id);
@@ -176,8 +256,10 @@ function deleteEntry(id) {
     render();
     return;
   }
-  entries = entries.filter((item) => item.id !== id);
-  statusMessage.textContent = `Deleted: ${describeEntry(entry)}`;
+  const saved = updateEntries((list) => list.filter((item) => item.id !== id));
+  statusMessage.textContent = saved
+    ? `Deleted: ${describeEntry(entry)}`
+    : "Couldn't save the change, so this exercise was not deleted.";
   render();
 }
 
@@ -232,7 +314,10 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const entry = readForm();
 
-  addEntry(entry);
+  if (!addEntry(entry)) {
+    statusMessage.textContent = "Couldn't save this exercise, so it was not added. Your details are still in the form.";
+    return;
+  }
   statusMessage.textContent = `Added: ${describeEntry(entry)}`;
   clearForm();
   startCooldown();
@@ -243,6 +328,12 @@ form.addEventListener("invalid", () => {
   statusMessage.textContent = "";
 }, true);
 
+// Runs once when the page opens: set today's date and show saved exercises.
 updateDateLimits();
 dateInput.value = formatDate(new Date());
-render();
+showSavedEntries();
+
+// Fires only when a different tab changes the saved data. The key is null if it was all cleared.
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY || event.key === null) showSavedEntries();
+});

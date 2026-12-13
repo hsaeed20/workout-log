@@ -11,6 +11,7 @@
   <main>
     <h1>Workout Log</h1>
 
+    <!-- Form for logging one exercise -->
     <form id="entry-form">
       <label>
         Date
@@ -47,8 +48,11 @@
       <button type="submit">Add exercise</button>
     </form>
 
+    <!-- Messages: results of adding or deleting, and problems with saved data -->
     <p id="status" role="status"></p>
+    <p id="storage-warning" role="alert" hidden></p>
 
+    <!-- This week's exercises, filled in by render() in script.js -->
     <section>
       <h2>This week</h2>
       <p id="empty-message">No exercises logged this week.</p>

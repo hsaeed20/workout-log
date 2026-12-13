@@ -39,8 +39,15 @@ To fake this, fill in the base entry, then paste this into the browser console
 - [ ] 18. Click back into the page → date changes to today, with an "It's a new day" message
 - [ ] 19. Add the entry → it is saved under today, not yesterday
 
-## Saving (step 4, not built yet)
-- [ ] 20. Refresh the page → for now the list is empty; after step 4, entries must remain
+## Saving
+- [ ] 20. Add two entries, then refresh → both are still there
+- [ ] 21. Delete one, then refresh → it stays deleted
+- [ ] 22. Quit the browser and reopen the page → entries are still there
+- [ ] 23. Open the page in two tabs and add an entry in each → both tabs show both entries
+
+The next test replaces your saved workouts, so run it in a separate browser profile.
+- [ ] 24. In the console, run `localStorage.setItem("workout-log-entries", "broken")`, then refresh
+  → a warning says the original data was kept, and adding entries still works
 
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
