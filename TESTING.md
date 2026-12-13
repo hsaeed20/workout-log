@@ -28,9 +28,9 @@ each add, and the button pauses for 2 seconds.
 - [ ] 14. Exercise: `Pull up` and `21s curl` accepted; `Pull-up`, `123` and spaces only blocked
 
 ## Target reps (target 8-12)
-- [ ] 15. 7 reps → below
-- [ ] 16. 8 reps, then 12 reps → hit both times
-- [ ] 17. 13 reps → above
+- [ ] 15. 7 reps → Below
+- [ ] 16. 8 reps, then 12 reps → Hit both times
+- [ ] 17. 13 reps → Above
 
 ## Page left open overnight
 To fake this, fill in the base entry, then paste this into the browser console

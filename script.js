@@ -146,10 +146,10 @@ function isInCurrentWeek(dateText) {
 function describeTarget(entry) {
   if (!entry.target) return "";
   const [low, high] = entry.target.split("-").map(Number);
-  let result = "hit";
-  if (entry.reps < low) result = "below";
-  if (entry.reps > high) result = "above";
-  return ` (target ${entry.target}: ${result})`;
+  let result = "Hit";
+  if (entry.reps < low) result = "Below";
+  if (entry.reps > high) result = "Above";
+  return ` (Target ${entry.target}: ${result})`;
 }
 
 // Turns "2026-12-12" into "Sat, Dec 12".
@@ -169,6 +169,7 @@ function addEntry(entry) {
 }
 
 function deleteEntry(id) {
+  checkForNewDay(); // run first, so its message can't replace the one set below
   const entry = entries.find((item) => item.id === id);
   if (!isInCurrentWeek(entry.date)) {
     statusMessage.textContent = "Past weeks are locked, so this exercise can't be deleted.";
