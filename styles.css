@@ -10,3 +10,23 @@ main {
   margin: 0 auto;
   padding: 32px 16px;
 }
+
+h1 {
+  text-align: center;
+}
+
+form {
+  display: grid;
+  gap: 16px;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+}
+
+input,
+button {
+  padding: 10px;
+  font: inherit;
+}

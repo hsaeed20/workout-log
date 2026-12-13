@@ -10,7 +10,34 @@
 <body>
   <main>
     <h1>Workout Log</h1>
-    <p id="status">JavaScript has not loaded.</p>
+
+    <form id="entry-form">
+      <label>
+        Date
+        <input type="date" name="date" required>
+      </label>
+      <label>
+        Exercise
+        <input type="text" name="exercise" placeholder="Bench Press" maxlength="60"
+               pattern=" *[A-Za-z0-9][A-Za-z0-9 ]*"
+               title="Use only letters, numbers and spaces." required>
+      </label>
+      <label>
+        Sets
+        <input type="number" name="sets" min="1" max="6" step="1" required>
+      </label>
+      <label>
+        Reps
+        <input type="number" name="reps" min="1" max="20" step="1" required>
+      </label>
+      <label>
+        Weight (lb, 0 for bodyweight)
+        <input type="number" name="weight" min="0" step="1" required>
+      </label>
+      <button type="submit">Add exercise</button>
+    </form>
+
+    <p id="status" role="status"></p>
   </main>
 </body>
 </html>
