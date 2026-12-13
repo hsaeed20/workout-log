@@ -26,7 +26,27 @@ label {
 }
 
 input,
+select,
 button {
   padding: 10px;
   font: inherit;
+}
+
+#entry-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#entry-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid #d5d9e0;
+}
+
+#entry-list span {
+  overflow-wrap: anywhere;
 }

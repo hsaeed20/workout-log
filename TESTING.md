@@ -1,0 +1,46 @@
+# Manual test cases
+
+Run these in the browser before committing a change. Tick each box as it passes,
+then clear the ticks before the next run.
+
+**Base entry:** Squat, today, 3 sets, no target, 8 reps, 135 lb.
+Start from the base entry and change only what the test says. The form clears after
+each add, and the button pauses for 2 seconds.
+
+## Adding and deleting
+- [ ] 1. Add the base entry → appears in the list; form clears but keeps the date
+- [ ] 2. Double-click Add exercise → only one entry is added
+- [ ] 3. Add three exercises, delete the middle one → only that one disappears
+- [ ] 4. Delete every entry → "No exercises logged this week."
+- [ ] 5. Delete an entry, then add it again → accepted
+- [ ] 6. Add one for Monday, then one for today → today's is listed first (skip on Mondays)
+- [ ] 7. Tab to a Delete button and press Enter → one entry is deleted and the next Delete button is selected
+
+## Repeated entries
+- [ ] 8. Add the base entry twice, 2+ seconds apart → both appear
+- [ ] 9. Delete one of the two → the other stays
+
+## Limits
+- [ ] 10. Sets: 1 and 6 accepted; 0, 7 and empty blocked
+- [ ] 11. Reps: 1 and 20 accepted; 0, 21, 02 and 1e1 blocked
+- [ ] 12. Weight: 0 and 1500 accepted; -5, 132.5, 1501, 1e2 and empty blocked
+- [ ] 13. Date: this Monday and today accepted; last Sunday and tomorrow blocked
+- [ ] 14. Exercise: `Pull up` and `21s curl` accepted; `Pull-up`, `123` and spaces only blocked
+
+## Target reps (target 8-12)
+- [ ] 15. 7 reps → below
+- [ ] 16. 8 reps, then 12 reps → hit both times
+- [ ] 17. 13 reps → above
+
+## Page left open overnight
+To fake this, fill in the base entry, then paste this into the browser console
+(not on a Monday, because yesterday would be in a locked week):
+`const y = new Date(); y.setDate(y.getDate() - 1); lastSeenDay = dateInput.value = formatDate(y);`
+- [ ] 18. Click back into the page → date changes to today, with an "It's a new day" message
+- [ ] 19. Add the entry → it is saved under today, not yesterday
+
+## Saving (step 4, not built yet)
+- [ ] 20. Refresh the page → for now the list is empty; after step 4, entries must remain
+
+## Known issues
+- Typing `1.` for reps is saved as 1 (harmless)

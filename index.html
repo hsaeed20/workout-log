@@ -19,25 +19,41 @@
       <label>
         Exercise
         <input type="text" name="exercise" placeholder="Bench Press" maxlength="60"
-               pattern=" *[A-Za-z0-9][A-Za-z0-9 ]*"
-               title="Use only letters, numbers and spaces." required>
+               pattern="[A-Za-z0-9 ]*[A-Za-z][A-Za-z0-9 ]*"
+               title="Use only letters, numbers and spaces, with at least one letter." required>
       </label>
       <label>
         Sets
         <input type="number" name="sets" min="1" max="6" step="1" required>
       </label>
       <label>
-        Reps
+        Target reps (optional)
+        <select name="target">
+          <option value="">No target</option>
+          <option value="1-5">1-5</option>
+          <option value="6-8">6-8</option>
+          <option value="8-12">8-12</option>
+          <option value="12-20">12-20</option>
+        </select>
+      </label>
+      <label>
+        Reps you did
         <input type="number" name="reps" min="1" max="20" step="1" required>
       </label>
       <label>
         Weight (lb, 0 for bodyweight)
-        <input type="number" name="weight" min="0" step="1" required>
+        <input type="number" name="weight" min="0" max="1500" step="1" required>
       </label>
       <button type="submit">Add exercise</button>
     </form>
 
     <p id="status" role="status"></p>
+
+    <section>
+      <h2>This week</h2>
+      <p id="empty-message">No exercises logged this week.</p>
+      <ul id="entry-list"></ul>
+    </section>
   </main>
 </body>
 </html>
