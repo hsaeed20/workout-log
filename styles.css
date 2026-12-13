@@ -62,3 +62,39 @@ button {
   background: #fef3f2;
   overflow-wrap: anywhere;
 }
+
+/* Weekly progress: the day count and a Monday to Sunday strip */
+#progress-text {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+#week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+#week-strip li {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border: 2px solid #d5d9e0;
+  background: #ffffff;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+#week-strip .trained {
+  border-color: #1f7a4d;
+  background: #1f7a4d;
+  color: #ffffff;
+}
+
+/* Today's box */
+#week-strip [aria-current] {
+  border-color: #1d2430;
+}

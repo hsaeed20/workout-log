@@ -1,3 +1,16 @@
+// ===== 1. Settings =====
+
+// Settings: the pause after each add, and the name the saved list is stored under.
+const ADD_COOLDOWN_MS = 2000;
+const STORAGE_KEY = "workout-log-entries";
+
+// Weekly goal, and planned rest days as getDay() numbers: 0 is Sunday, 3 is Wednesday.
+const WEEKLY_GOAL = 5;
+const REST_DAYS = [0, 3];
+
+
+// ===== 2. Page elements and current state =====
+
 // Parts of the page this script uses.
 const form = document.querySelector("#entry-form");
 const statusMessage = document.querySelector("#status");
@@ -5,13 +18,18 @@ const addButton = form.querySelector("button");
 const entryList = document.querySelector("#entry-list");
 const emptyMessage = document.querySelector("#empty-message");
 const storageWarning = document.querySelector("#storage-warning");
-
-// Settings: the pause after each add, and the name the saved list is stored under.
-const ADD_COOLDOWN_MS = 2000;
-const STORAGE_KEY = "workout-log-entries";
+const progressText = document.querySelector("#progress-text");
+const weekStrip = document.querySelector("#week-strip");
+const dateInput = form.elements.date;
 
 // A copy of the saved exercises, including past weeks. Change it only with updateEntries().
 let entries = [];
+
+// The day the page last knew about. If it differs from the real date, midnight has passed.
+let lastSeenDay = formatDate(new Date());
+
+
+// ===== 3. Dates =====
 
 // Uses local date parts. toISOString() uses UTC, which can be tomorrow's date.
 function formatDate(date) {
@@ -21,142 +39,10 @@ function formatDate(date) {
   return `${year}-${month}-${day}`;
 }
 
-// Returns the Monday of the week that contains the given date.
-function getWeekStart(date) {
-  const daysSinceMonday = (date.getDay() + 6) % 7; // getDay(): Sunday is 0
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - daysSinceMonday);
-}
-
 // Turns "2026-12-12" into a local date.
 function parseDate(dateText) {
   const [year, month, day] = dateText.split("-").map(Number);
   return new Date(year, month - 1, day);
-}
-
-// Only Monday of the current week up to today can be chosen.
-function updateDateLimits(today = new Date()) {
-  form.elements.date.min = formatDate(getWeekStart(today));
-  form.elements.date.max = formatDate(today);
-}
-
-// Form values always arrive as text, so the numbers are converted here.
-function readForm() {
-  const data = new FormData(form);
-  return {
-    date: data.get("date"),
-    exercise: data.get("exercise").trim(),
-    sets: Number(data.get("sets")),
-    target: data.get("target"), // "8-12", or "" for no target
-    reps: Number(data.get("reps")),
-    weight: Number(data.get("weight")),
-  };
-}
-
-// Custom messages for sets and reps. "invalid" fires when a submit is blocked.
-// The "input" listener below clears the message once the field is corrected.
-for (const input of [form.elements.sets, form.elements.reps]) {
-  input.addEventListener("invalid", () => {
-    if (input.validity.valueMissing) {
-      input.setCustomValidity("Please enter a valid number greater than 0.");
-    } else if (input.validity.rangeUnderflow) {
-      input.setCustomValidity("Only numbers greater than 0 are allowed.");
-    } else if (input.validity.rangeOverflow) {
-      input.setCustomValidity(`The maximum is ${input.max}.`);
-    }
-  });
-}
-
-// Custom message when the weight is over the limit.
-form.elements.weight.addEventListener("invalid", () => {
-  const { weight } = form.elements;
-  if (weight.validity.rangeOverflow) {
-    weight.setCustomValidity(`The maximum is ${weight.max}.`);
-  }
-});
-
-// Browsers accept "02" as 2 and "1e1" as 10, so the typed text is checked too.
-function checkTypedNumber(text) {
-  if (/^0\d/.test(text)) {
-    return "Numbers can't start with 0. For example, enter 2 instead of 02.";
-  }
-  if (text !== "" && !/^\d+$/.test(text)) {
-    return "Enter a whole number using only the digits 0-9.";
-  }
-  return "";
-}
-
-for (const input of [form.elements.sets, form.elements.reps, form.elements.weight]) {
-  input.addEventListener("input", () => input.setCustomValidity(checkTypedNumber(input.value)));
-}
-
-// Custom messages for dates outside the current week or in the future.
-const dateInput = form.elements.date;
-dateInput.addEventListener("invalid", () => {
-  if (dateInput.validity.rangeUnderflow) {
-    dateInput.setCustomValidity("Past weeks are locked. Choose a date in the current week.");
-  } else if (dateInput.validity.rangeOverflow) {
-    dateInput.setCustomValidity("You can't log a workout for a future day.");
-  }
-});
-dateInput.addEventListener("input", () => dateInput.setCustomValidity(""));
-
-// The day the page last knew about. If it differs from the real date, midnight has passed.
-let lastSeenDay = formatDate(new Date());
-
-// Catches up when the page was left open overnight. Returns true if it changed the date box.
-// A different day picked by the user is kept, unless it is no longer allowed.
-function checkForNewDay() {
-  const today = formatDate(new Date());
-  if (today === lastSeenDay) return false;
-
-  const wasDefaultDate = dateInput.value === lastSeenDay;
-  lastSeenDay = today;
-  dateInput.setCustomValidity(""); // an old "future day" error may no longer be true
-  updateDateLimits();
-  render();
-
-  const isAllowed = dateInput.value >= dateInput.min && dateInput.value <= dateInput.max;
-  if (isAllowed && !wasDefaultDate) return false;
-
-  dateInput.value = today;
-  statusMessage.textContent = `It's a new day, so the date is now ${formatDayLabel(today)}. Check it before adding.`;
-  return true;
-}
-
-// Check when the user comes back to the page or moves between fields.
-window.addEventListener("focus", checkForNewDay);
-form.addEventListener("focusin", (event) => {
-  if (event.target !== addButton) checkForNewDay();
-});
-
-// Final check before adding. Pressing Enter in a field also triggers this click.
-// If the date just changed, stop this one click so the user can see the new date.
-addButton.addEventListener("click", (event) => {
-  if (checkForNewDay()) event.preventDefault();
-});
-
-// Disabling the button also blocks submitting with the Enter key.
-function startCooldown() {
-  addButton.disabled = true;
-  setTimeout(() => {
-    addButton.disabled = false;
-  }, ADD_COOLDOWN_MS);
-}
-
-// Two dates are in the same week when their weeks start on the same Monday.
-function isInCurrentWeek(dateText) {
-  const entryMonday = formatDate(getWeekStart(parseDate(dateText)));
-  return entryMonday === formatDate(getWeekStart(new Date()));
-}
-
-// Compares the reps done with the target range, e.g. 7 reps against "8-12" is below.
-function describeTarget(entry) {
-  if (!entry.target) return "";
-  const [low, high] = entry.target.split("-").map(Number);
-  let result = "Hit";
-  if (entry.reps < low) result = "Below";
-  if (entry.reps > high) result = "Above";
-  return ` (Target ${entry.target}: ${result})`;
 }
 
 // Turns "2026-12-12" into "Sat, Dec 12".
@@ -166,10 +52,20 @@ function formatDayLabel(dateText) {
   });
 }
 
-// Builds the line of text shown for one exercise in the list.
-function describeEntry(entry) {
-  return `${formatDayLabel(entry.date)}: ${entry.exercise}, ${entry.sets} x ${entry.reps} at ${entry.weight} lb${describeTarget(entry)}`;
+// Returns the Monday of the week that contains the given date.
+function getWeekStart(date) {
+  const daysSinceMonday = (date.getDay() + 6) % 7; // getDay(): Sunday is 0
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - daysSinceMonday);
 }
+
+// Two dates are in the same week when their weeks start on the same Monday.
+function isInCurrentWeek(dateText) {
+  const entryMonday = formatDate(getWeekStart(parseDate(dateText)));
+  return entryMonday === formatDate(getWeekStart(new Date()));
+}
+
+
+// ===== 4. Saving and loading =====
 
 // Checks the shape of a saved entry, not the form's limits. That way, changing a
 // limit later doesn't make older workouts unreadable.
@@ -240,6 +136,14 @@ function showSavedEntries() {
   render();
 }
 
+// Fires only when a different tab changes the saved data. The key is null if it was all cleared.
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY || event.key === null) showSavedEntries();
+});
+
+
+// ===== 5. Adding and deleting exercises =====
+
 // Saves a new exercise and redraws the list. Returns false if it couldn't be saved.
 function addEntry(entry) {
   const saved = updateEntries((list) => [...list, { id: Date.now(), ...entry }]);
@@ -271,8 +175,65 @@ function focusAfterDelete(index) {
   next.focus();
 }
 
+
+// ===== 6. Drawing the weekly progress =====
+
+// Returns the dates trained this week. A Set ignores repeats, so five exercises
+// on one day count as one day.
+function getTrainedDates() {
+  return new Set(entries.map((entry) => entry.date).filter(isInCurrentWeek));
+}
+
+// Draws "X of 5 days" and one box per day, Monday to Sunday.
+function renderProgress() {
+  const trainedDates = getTrainedDates();
+  const today = formatDate(new Date());
+  const monday = getWeekStart(new Date());
+
+  // Can go past the goal, e.g. "6 of 5 days", when a rest day is trained too.
+  progressText.textContent = `${trainedDates.size} of ${WEEKLY_GOAL} days`;
+
+  weekStrip.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((offset) => {
+    const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset);
+    const dateText = formatDate(day);
+    const box = document.createElement("li");
+    const name = document.createElement("span");
+    const state = document.createElement("span");
+
+    name.textContent = day.toLocaleDateString("en-US", { weekday: "short" });
+    if (trainedDates.has(dateText)) {
+      state.textContent = "Done";
+      box.className = "trained";
+    } else {
+      state.textContent = REST_DAYS.includes(day.getDay()) ? "Rest" : "–";
+    }
+    if (dateText === today) box.setAttribute("aria-current", "date");
+
+    box.append(name, state);
+    return box;
+  }));
+}
+
+
+// ===== 7. Drawing the exercise list =====
+
+// Compares the reps done with the target range, e.g. 7 reps against "8-12" is below.
+function describeTarget(entry) {
+  if (!entry.target) return "";
+  const [low, high] = entry.target.split("-").map(Number);
+  let result = "Hit";
+  if (entry.reps < low) result = "Below";
+  if (entry.reps > high) result = "Above";
+  return ` (Target ${entry.target}: ${result})`;
+}
+
+// Builds the line of text shown for one exercise in the list.
+function describeEntry(entry) {
+  return `${formatDayLabel(entry.date)}: ${entry.exercise}, ${entry.sets} x ${entry.reps} at ${entry.weight} lb${describeTarget(entry)}`;
+}
+
 // Rebuilds the whole list from the entries array, so the page always matches the data.
-function render() {
+function renderEntryList() {
   const visible = entries
     .filter((entry) => isInCurrentWeek(entry.date))
     .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
@@ -301,12 +262,134 @@ function render() {
   }));
 }
 
+// Redraws everything that depends on the saved entries.
+function render() {
+  renderProgress();
+  renderEntryList();
+}
+
+
+// ===== 8. Form rules and error messages =====
+
+// Only Monday of the current week up to today can be chosen.
+function updateDateLimits(today = new Date()) {
+  form.elements.date.min = formatDate(getWeekStart(today));
+  form.elements.date.max = formatDate(today);
+}
+
+// Custom messages for sets and reps. "invalid" fires when a submit is blocked.
+// The "input" listener below clears the message once the field is corrected.
+for (const input of [form.elements.sets, form.elements.reps]) {
+  input.addEventListener("invalid", () => {
+    if (input.validity.valueMissing) {
+      input.setCustomValidity("Please enter a valid number greater than 0.");
+    } else if (input.validity.rangeUnderflow) {
+      input.setCustomValidity("Only numbers greater than 0 are allowed.");
+    } else if (input.validity.rangeOverflow) {
+      input.setCustomValidity(`The maximum is ${input.max}.`);
+    }
+  });
+}
+
+// Custom message when the weight is over the limit.
+form.elements.weight.addEventListener("invalid", () => {
+  const { weight } = form.elements;
+  if (weight.validity.rangeOverflow) {
+    weight.setCustomValidity(`The maximum is ${weight.max}.`);
+  }
+});
+
+// Browsers accept "02" as 2 and "1e1" as 10, so the typed text is checked too.
+function checkTypedNumber(text) {
+  if (/^0\d/.test(text)) {
+    return "Numbers can't start with 0. For example, enter 2 instead of 02.";
+  }
+  if (text !== "" && !/^\d+$/.test(text)) {
+    return "Enter a whole number using only the digits 0-9.";
+  }
+  return "";
+}
+
+// Checks the typed text after every change.
+for (const input of [form.elements.sets, form.elements.reps, form.elements.weight]) {
+  input.addEventListener("input", () => input.setCustomValidity(checkTypedNumber(input.value)));
+}
+
+// Custom messages for dates outside the current week or in the future.
+dateInput.addEventListener("invalid", () => {
+  if (dateInput.validity.rangeUnderflow) {
+    dateInput.setCustomValidity("Past weeks are locked. Choose a date in the current week.");
+  } else if (dateInput.validity.rangeOverflow) {
+    dateInput.setCustomValidity("You can't log a workout for a future day.");
+  }
+});
+dateInput.addEventListener("input", () => dateInput.setCustomValidity(""));
+
+
+// ===== 9. Handling a new day =====
+
+// Catches up when the page was left open overnight. Returns true if it changed the date box.
+// A different day picked by the user is kept, unless it is no longer allowed.
+function checkForNewDay() {
+  const today = formatDate(new Date());
+  if (today === lastSeenDay) return false;
+
+  const wasDefaultDate = dateInput.value === lastSeenDay;
+  lastSeenDay = today;
+  dateInput.setCustomValidity(""); // an old "future day" error may no longer be true
+  updateDateLimits();
+  render();
+
+  const isAllowed = dateInput.value >= dateInput.min && dateInput.value <= dateInput.max;
+  if (isAllowed && !wasDefaultDate) return false;
+
+  dateInput.value = today;
+  statusMessage.textContent = `It's a new day, so the date is now ${formatDayLabel(today)}. Check it before adding.`;
+  return true;
+}
+
+// Check when the user comes back to the page or moves between fields.
+window.addEventListener("focus", checkForNewDay);
+form.addEventListener("focusin", (event) => {
+  if (event.target !== addButton) checkForNewDay();
+});
+
+// Final check before adding. Pressing Enter in a field also triggers this click.
+// If the date just changed, stop this one click so the user can see the new date.
+addButton.addEventListener("click", (event) => {
+  if (checkForNewDay()) event.preventDefault();
+});
+
+
+// ===== 10. Submitting the form =====
+
+// Form values always arrive as text, so the numbers are converted here.
+function readForm() {
+  const data = new FormData(form);
+  return {
+    date: data.get("date"),
+    exercise: data.get("exercise").trim(),
+    sets: Number(data.get("sets")),
+    target: data.get("target"), // "8-12", or "" for no target
+    reps: Number(data.get("reps")),
+    weight: Number(data.get("weight")),
+  };
+}
+
 // Clears everything except the date, ready for the next exercise.
 function clearForm() {
   for (const name of ["exercise", "sets", "target", "reps", "weight"]) {
     form.elements[name].value = "";
   }
   form.elements.exercise.focus();
+}
+
+// Disabling the button also blocks submitting with the Enter key.
+function startCooldown() {
+  addButton.disabled = true;
+  setTimeout(() => {
+    addButton.disabled = false;
+  }, ADD_COOLDOWN_MS);
 }
 
 // The browser only fires "submit" when every field passes its HTML rules.
@@ -328,12 +411,10 @@ form.addEventListener("invalid", () => {
   statusMessage.textContent = "";
 }, true);
 
+
+// ===== 11. Start the page =====
+
 // Runs once when the page opens: set today's date and show saved exercises.
 updateDateLimits();
 dateInput.value = formatDate(new Date());
 showSavedEntries();
-
-// Fires only when a different tab changes the saved data. The key is null if it was all cleared.
-window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY || event.key === null) showSavedEntries();
-});

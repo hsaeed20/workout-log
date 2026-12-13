@@ -49,5 +49,11 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 - [ ] 24. In the console, run `localStorage.setItem("workout-log-entries", "broken")`, then refresh
   → a warning says the original data was kept, and adding entries still works
 
+## Weekly progress
+- [ ] 25. Add two exercises on the same day → the count goes up by 1, not 2
+- [ ] 26. Add one on a different day → the count goes up by 1 and that day shows Done
+- [ ] 27. Delete a day's only entry → the count goes down; Wednesday and Sunday go back to Rest
+- [ ] 28. Train more than 5 days → the count goes past the goal, such as "6 of 5 days"
+
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
