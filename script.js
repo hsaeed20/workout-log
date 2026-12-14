@@ -3,6 +3,7 @@
 // Settings: the pause after each add, and the name the saved list is stored under.
 const ADD_COOLDOWN_MS = 2000;
 const STORAGE_KEY = "workout-log-entries";
+const THEME_KEY = "workout-log-theme"; // also used in index.html
 
 // Weekly goal, and planned rest days as getDay() numbers: 0 is Sunday, 3 is Wednesday.
 const WEEKLY_GOAL = 5;
@@ -574,11 +575,57 @@ form.addEventListener("invalid", () => {
 }, true);
 
 
-// ===== 12. Start the page =====
+// ===== 12. Light and dark theme =====
+
+const themeButton = document.querySelector("#theme-button");
+const macIsDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+// Returns "light" or "dark": the chosen theme, or the Mac's if none is chosen.
+function getTheme() {
+  const chosen = document.documentElement.dataset.theme;
+  if (chosen === "light" || chosen === "dark") return chosen;
+  return macIsDark.matches ? "dark" : "light";
+}
+
+// Updates the button's icon and label to the theme it switches to.
+function updateThemeButton() {
+  const next = getTheme() === "dark" ? "light" : "dark";
+  themeButton.dataset.next = next;
+  themeButton.title = `Switch to ${next} mode`;
+  themeButton.setAttribute("aria-label", themeButton.title);
+}
+
+// Switches theme and remembers it. Switching back to the Mac's own theme clears the
+// choice, so the page follows the Mac again.
+function toggleTheme() {
+  const next = getTheme() === "dark" ? "light" : "dark";
+  const choice = next === (macIsDark.matches ? "dark" : "light") ? "" : next;
+  document.documentElement.dataset.theme = choice;
+  updateThemeButton();
+  try {
+    localStorage.setItem(THEME_KEY, choice);
+  } catch (error) {
+    console.error(error); // the theme still changes, it just won't be remembered
+  }
+}
+
+themeButton.addEventListener("click", toggleTheme);
+macIsDark.addEventListener("change", updateThemeButton);
+
+// Keeps other open tabs on the same theme.
+window.addEventListener("storage", (event) => {
+  if (event.key !== THEME_KEY && event.key !== null) return;
+  document.documentElement.dataset.theme = event.newValue ?? "";
+  updateThemeButton();
+});
+
+
+// ===== 13. Start the page =====
 
 // Runs once when the page opens: set today's date and show saved exercises.
 updateDateLimits();
 dateInput.value = formatDate(new Date());
+updateThemeButton();
 showSavedEntries();
 
 // After the Back button, the browser refills the form without telling this script.

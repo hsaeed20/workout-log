@@ -1,37 +1,29 @@
-/* Light theme colors. Every other rule uses these names. */
+/* Theme colors: light first, then dark. One value means both themes share it.
+   Every other rule uses these names. */
 :root {
-  color-scheme: light dark;
-  --page: #f4f5f7;
-  --surface: #ffffff;
-  --text: #1d2430;
-  --muted: #5b6472;
-  --border: #d5d9e0;
-  --field-border: #7b8494;
+  color-scheme: light dark; /* follow the Mac unless a theme is chosen below */
+  --page: light-dark(#f4f5f7, #14181f);
+  --surface: light-dark(#ffffff, #1f2530);
+  --text: light-dark(#1d2430, #e6e9ef);
+  --muted: light-dark(#5b6472, #a0a9b8);
+  --border: light-dark(#d5d9e0, #3a4352);
+  --field-border: light-dark(#7b8494, #78849a);
   --accent: #1f7a4d;
   --accent-hover: #155c39;
   --on-accent: #ffffff;
-  --day-hover: #e3f3ea;
-  --day-hover-border: #1f7a4d;
-  --warning: #b42318;
-  --warning-surface: #fef3f2;
+  --day-hover: light-dark(#e3f3ea, #1d3a2c);
+  --day-hover-border: light-dark(#1f7a4d, #3fa873);
+  --warning: light-dark(#b42318, #f0776b);
+  --warning-surface: light-dark(#fef3f2, #3a1a17);
 }
 
-/* Dark theme colors, used when the Mac is set to dark */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #14181f;
-    --surface: #1f2530;
-    --text: #e6e9ef;
-    --muted: #a0a9b8;
-    --border: #3a4352;
-    --field-border: #78849a;
-    --accent: #1f7a4d;
-    --accent-hover: #155c39;
-    --day-hover: #1d3a2c;
-    --day-hover-border: #3fa873;
-    --warning: #f0776b;
-    --warning-surface: #3a1a17;
-  }
+/* Set when the light and dark button is used */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* Whole page */
@@ -51,6 +43,47 @@ main {
 
 h1 {
   text-align: center;
+}
+
+/* Title with the light and dark button on the right */
+header {
+  position: relative;
+}
+
+#theme-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  height: 40px;
+  margin: auto 0;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 50%; /* makes the button a circle */
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+#theme-button:hover {
+  border-color: var(--day-hover-border);
+  background: var(--day-hover);
+}
+
+#theme-button svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Only the icon for the other theme is shown */
+#theme-button[data-next="dark"] .sun,
+#theme-button[data-next="light"] .moon {
+  display: none;
 }
 
 /* Form: one field per row, label above its box */

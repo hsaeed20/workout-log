@@ -84,6 +84,8 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 
 ## Light and dark
 - [ ] 42. With the page open, switch System Settings → Appearance between Light and Dark → the page follows without a refresh, and everything is readable in both
+- [ ] 43. Click the sun or moon button → the theme switches; refresh → it stays that way
+- [ ] 44. Click it again → back to the Mac's theme, and the page follows the Mac's setting again
 
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
