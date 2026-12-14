@@ -78,14 +78,18 @@ button {
   list-style: none;
 }
 
-#week-strip li {
+/* Each day is a button that sets the form's date */
+#week-strip button {
   display: grid;
   gap: 4px;
+  width: 100%;
   padding: 8px 0;
   border: 2px solid #d5d9e0;
   background: #ffffff;
+  color: inherit;
   font-size: 0.875rem;
   text-align: center;
+  cursor: pointer;
 }
 
 #week-strip .trained {
@@ -94,7 +98,32 @@ button {
   color: #ffffff;
 }
 
-/* Today's box */
-#week-strip [aria-current] {
+/* Future days can't be picked */
+#week-strip button:disabled {
+  background: transparent;
+  color: #5b6472;
+  cursor: not-allowed;
+}
+
+/* Hover effect, except on the selected day and future days */
+#week-strip button:hover:not(:disabled, [aria-pressed="true"]) {
+  border-color: #1f7a4d;
+  background: #e3f3ea;
+}
+
+#week-strip button.trained:hover:not(:disabled, [aria-pressed="true"]) {
+  border-color: #155c39;
+  background: #155c39;
+}
+
+/* The day picked in the form */
+#week-strip [aria-pressed="true"] {
   border-color: #1d2430;
+  box-shadow: 0 0 0 1px #1d2430;
+}
+
+/* Today */
+#week-strip [aria-current] span:first-child {
+  font-weight: 700;
+  text-decoration: underline;
 }

@@ -55,5 +55,16 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 - [ ] 27. Delete a day's only entry → the count goes down; Wednesday and Sunday go back to Rest
 - [ ] 28. Train more than 5 days → the count goes past the goal, such as "6 of 5 days"
 
+## Clicking a day
+- [ ] 29. Click Monday → the form's date changes to Monday and Monday is highlighted
+- [ ] 30. Change the date by hand → the highlight moves to that day
+- [ ] 31. Click a day, add an exercise → it is saved under that day, and the day stays selected
+- [ ] 32. Future days can't be clicked (skip on Sundays)
+
+## Leaving and coming back
+- [ ] 33. Click Monday, go to another website in the same tab, press Back → the date and the highlighted day match
+- [ ] 34. Type 02 for reps, leave and press Back, fill in the rest → 02 is still blocked
+- [ ] 35. Select a day button with Tab, then add an entry in a second tab → the day button stays selected in the first
+
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)

@@ -168,11 +168,16 @@ function deleteEntry(id) {
 }
 
 // Redrawing the list removes the focused button, so keyboard users would lose their place.
-// Moves to the next Delete button, or the last one, or the form if the list is empty.
-function focusAfterDelete(index) {
-  const buttons = entryList.querySelectorAll("button");
-  const next = buttons[index] ?? buttons[buttons.length - 1] ?? form.elements.exercise;
-  next.focus();
+// Goes back to the same exercise. If it was deleted, moves to the next one, the last one,
+// or the form if the list is empty.
+function restoreListFocus(id, index) {
+  const buttons = [...entryList.querySelectorAll("button")];
+  const same = buttons.find((button) => button.dataset.id === id);
+  if (same) {
+    same.focus({ preventScroll: true });
+  } else {
+    (buttons[index] ?? buttons[buttons.length - 1] ?? form.elements.exercise).focus();
+  }
 }
 
 
@@ -184,11 +189,31 @@ function getTrainedDates() {
   return new Set(entries.map((entry) => entry.date).filter(isInCurrentWeek));
 }
 
-// Draws "X of 5 days" and one box per day, Monday to Sunday.
+// Highlights the day that matches the form's date.
+function markSelectedDay() {
+  for (const button of weekStrip.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.date === dateInput.value));
+  }
+}
+
+// Sets the form's date when a day is clicked.
+function selectDay(dateText) {
+  checkForNewDay(); // the week may have changed since the days were drawn
+  if (dateText < dateInput.min || dateText > dateInput.max) return;
+
+  dateInput.value = dateText;
+  dateInput.setCustomValidity("");
+  statusMessage.textContent = "";
+  markSelectedDay();
+}
+
+// Draws "X of 5 days" and one button per day, Monday to Sunday.
 function renderProgress() {
   const trainedDates = getTrainedDates();
   const today = formatDate(new Date());
   const monday = getWeekStart(new Date());
+  const hadFocus = weekStrip.contains(document.activeElement);
+  const focusedDate = document.activeElement.dataset.date;
 
   // Can go past the goal, e.g. "6 of 5 days", when a rest day is trained too.
   progressText.textContent = `${trainedDates.size} of ${WEEKLY_GOAL} days`;
@@ -197,21 +222,35 @@ function renderProgress() {
     const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset);
     const dateText = formatDate(day);
     const box = document.createElement("li");
+    const button = document.createElement("button");
     const name = document.createElement("span");
     const state = document.createElement("span");
 
     name.textContent = day.toLocaleDateString("en-US", { weekday: "short" });
     if (trainedDates.has(dateText)) {
       state.textContent = "Done";
-      box.className = "trained";
+      button.className = "trained";
     } else {
       state.textContent = REST_DAYS.includes(day.getDay()) ? "Rest" : "–";
     }
     if (dateText === today) box.setAttribute("aria-current", "date");
 
-    box.append(name, state);
+    button.type = "button";
+    button.dataset.date = dateText;
+    button.disabled = dateText > today;
+    button.addEventListener("click", () => selectDay(dateText));
+
+    button.append(name, state);
+    box.append(button);
     return box;
   }));
+  markSelectedDay();
+
+  // Redrawing removes the focused button, so select the same day again, or today in a new week.
+  if (hadFocus) {
+    const sameDay = weekStrip.querySelector(`[data-date="${focusedDate}"]`);
+    (sameDay ?? weekStrip.querySelector("[aria-current] button")).focus({ preventScroll: true });
+  }
 }
 
 
@@ -238,8 +277,12 @@ function renderEntryList() {
     .filter((entry) => isInCurrentWeek(entry.date))
     .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 
+  const oldButtons = [...entryList.querySelectorAll("button")];
+  const focusedIndex = oldButtons.indexOf(document.activeElement);
+  const focusedId = oldButtons[focusedIndex]?.dataset.id;
+
   emptyMessage.hidden = visible.length > 0;
-  entryList.replaceChildren(...visible.map((entry, index) => {
+  entryList.replaceChildren(...visible.map((entry) => {
     const item = document.createElement("li");
     const text = document.createElement("span");
     const deleteButton = document.createElement("button");
@@ -248,10 +291,8 @@ function renderEntryList() {
     deleteButton.type = "button";
     deleteButton.textContent = "Delete";
     deleteButton.setAttribute("aria-label", `Delete ${describeEntry(entry)}`);
-    deleteButton.addEventListener("click", () => {
-      deleteEntry(entry.id);
-      focusAfterDelete(index);
-    });
+    deleteButton.dataset.id = entry.id;
+    deleteButton.addEventListener("click", () => deleteEntry(entry.id));
     // Holding Enter repeats the key press, which would delete one exercise after another.
     deleteButton.addEventListener("keydown", (event) => {
       if (event.repeat) event.preventDefault();
@@ -260,6 +301,8 @@ function renderEntryList() {
     item.append(text, deleteButton);
     return item;
   }));
+
+  if (focusedIndex !== -1) restoreListFocus(focusedId, focusedIndex);
 }
 
 // Redraws everything that depends on the saved entries.
@@ -323,7 +366,10 @@ dateInput.addEventListener("invalid", () => {
     dateInput.setCustomValidity("You can't log a workout for a future day.");
   }
 });
-dateInput.addEventListener("input", () => dateInput.setCustomValidity(""));
+dateInput.addEventListener("input", () => {
+  dateInput.setCustomValidity("");
+  markSelectedDay();
+});
 
 
 // ===== 9. Handling a new day =====
@@ -344,6 +390,7 @@ function checkForNewDay() {
   if (isAllowed && !wasDefaultDate) return false;
 
   dateInput.value = today;
+  markSelectedDay();
   statusMessage.textContent = `It's a new day, so the date is now ${formatDayLabel(today)}. Check it before adding.`;
   return true;
 }
@@ -418,3 +465,17 @@ form.addEventListener("invalid", () => {
 updateDateLimits();
 dateInput.value = formatDate(new Date());
 showSavedEntries();
+
+// After the Back button, the browser refills the form without telling this script.
+// Recheck what it filled in and highlight the matching day.
+window.addEventListener("pageshow", () => {
+  checkForNewDay();
+  showSavedEntries();
+  if (dateInput.value < dateInput.min || dateInput.value > dateInput.max) {
+    dateInput.value = formatDate(new Date());
+  }
+  for (const input of [form.elements.sets, form.elements.reps, form.elements.weight]) {
+    input.setCustomValidity(checkTypedNumber(input.value));
+  }
+  markSelectedDay();
+});
