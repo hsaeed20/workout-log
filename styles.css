@@ -142,6 +142,42 @@ select {
   min-width: 0;
 }
 
+/* Add exercise: the main button */
+#entry-form button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#entry-form button:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+/* Grayed out during the short pause after each add */
+#entry-form button:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
+
+/* Delete: quiet until it's pointed at, then red */
+#entry-list button {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+#entry-list button:hover {
+  border-color: var(--warning);
+  background: var(--warning-surface);
+  color: var(--warning);
+}
+
 /* List of exercises, with Delete on the right */
 #entry-list {
   margin: 0;

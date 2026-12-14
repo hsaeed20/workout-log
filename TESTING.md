@@ -72,8 +72,11 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 ## Target reps menu
 - [ ] 37. Click Target Reps → the menu opens below the field, not over it; picking a range closes it
 
+## Buttons
+- [ ] 38. Add exercise is green and grays out for 2 seconds after an add; Delete turns red when pointed at
+
 ## Light and dark
-- [ ] 38. With the page open, switch System Settings → Appearance between Light and Dark → the page follows without a refresh, and everything is readable in both
+- [ ] 39. With the page open, switch System Settings → Appearance between Light and Dark → the page follows without a refresh, and everything is readable in both
 
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
