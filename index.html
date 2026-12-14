@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Lets the browser use a dark background while the page loads -->
+  <meta name="color-scheme" content="light dark">
   <title>Workout Log</title>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
@@ -21,7 +23,7 @@
 
     <!-- Form for logging one exercise -->
     <form id="entry-form">
-      <label>
+      <label class="date-row">
         Date
         <input type="date" name="date" required>
       </label>
@@ -36,7 +38,7 @@
         <input type="number" name="sets" min="1" max="6" step="1" required>
       </label>
       <label>
-        Target reps (optional)
+        Target Reps (Optional)
         <select name="target">
           <option value="">No target</option>
           <option value="1-5">1-5</option>

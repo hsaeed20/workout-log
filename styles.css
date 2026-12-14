@@ -1,8 +1,44 @@
+/* Light theme colors. Every other rule uses these names. */
+:root {
+  color-scheme: light dark;
+  --page: #f4f5f7;
+  --surface: #ffffff;
+  --text: #1d2430;
+  --muted: #5b6472;
+  --border: #d5d9e0;
+  --field-border: #7b8494;
+  --accent: #1f7a4d;
+  --accent-hover: #155c39;
+  --on-accent: #ffffff;
+  --day-hover: #e3f3ea;
+  --day-hover-border: #1f7a4d;
+  --warning: #b42318;
+  --warning-surface: #fef3f2;
+}
+
+/* Dark theme colors, used when the Mac is set to dark */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #14181f;
+    --surface: #1f2530;
+    --text: #e6e9ef;
+    --muted: #a0a9b8;
+    --border: #3a4352;
+    --field-border: #78849a;
+    --accent: #1f7a4d;
+    --accent-hover: #155c39;
+    --day-hover: #1d3a2c;
+    --day-hover-border: #3fa873;
+    --warning: #f0776b;
+    --warning-surface: #3a1a17;
+  }
+}
+
 /* Whole page */
 body {
   margin: 0;
-  background: #f4f5f7;
-  color: #1d2430;
+  background: var(--page);
+  color: var(--text);
   font-family: system-ui, sans-serif;
 }
 
@@ -35,6 +71,77 @@ button {
   font: inherit;
 }
 
+/* Form boxes in both themes */
+input,
+select {
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  color: inherit;
+}
+
+input::placeholder {
+  color: var(--muted);
+}
+
+/* Dropdown arrow. The browser's own arrow sits too close to the edge and can't be moved,
+   so it's hidden and replaced with this one, in a gray that shows up in both themes. */
+select {
+  appearance: none;
+  border-radius: 0; /* square, like the other boxes */
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237b8494' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 13px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+}
+
+/* Opens the menu below the field. The Mac's own menu always covers the field, so this
+   uses the browser's page-drawn menu. Browsers without it keep their usual menu. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker-icon {
+    display: none; /* our own arrow is used instead */
+  }
+
+  select::picker(select) {
+    position-try-order: normal; /* below first, above only if there's no room */
+    margin: 4px 0;
+    padding: 4px;
+    border: 1px solid var(--field-border);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  option {
+    padding: 8px 10px;
+  }
+
+  option:hover,
+  option:focus-visible {
+    background: var(--day-hover);
+  }
+}
+
+/* Date box on the right. The pop-up calendar always opens at the box's left edge,
+   so this is what makes it open on the right side. */
+.date-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-width: 0; /* this and the one below let the row shrink on narrow windows */
+}
+
+.date-row input {
+  box-sizing: border-box;
+  width: 17rem;
+  min-width: 0;
+}
+
 /* List of exercises, with Delete on the right */
 #entry-list {
   margin: 0;
@@ -48,7 +155,7 @@ button {
   align-items: center;
   gap: 16px;
   padding: 12px 0;
-  border-top: 1px solid #d5d9e0;
+  border-top: 1px solid var(--border);
 }
 
 #entry-list span {
@@ -58,8 +165,8 @@ button {
 /* Red box for problems with saved data */
 #storage-warning {
   padding: 12px;
-  border: 1px solid #b42318;
-  background: #fef3f2;
+  border: 1px solid var(--warning);
+  background: var(--warning-surface);
   overflow-wrap: anywhere;
 }
 
@@ -84,8 +191,8 @@ button {
   gap: 4px;
   width: 100%;
   padding: 8px 0;
-  border: 2px solid #d5d9e0;
-  background: #ffffff;
+  border: 2px solid var(--border);
+  background: var(--surface);
   color: inherit;
   font-size: 0.875rem;
   text-align: center;
@@ -93,33 +200,33 @@ button {
 }
 
 #week-strip .trained {
-  border-color: #1f7a4d;
-  background: #1f7a4d;
-  color: #ffffff;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Future days can't be picked */
 #week-strip button:disabled {
   background: transparent;
-  color: #5b6472;
+  color: var(--muted);
   cursor: not-allowed;
 }
 
 /* Hover effect, except on the selected day and future days */
 #week-strip button:hover:not(:disabled, [aria-pressed="true"]) {
-  border-color: #1f7a4d;
-  background: #e3f3ea;
+  border-color: var(--day-hover-border);
+  background: var(--day-hover);
 }
 
 #week-strip button.trained:hover:not(:disabled, [aria-pressed="true"]) {
-  border-color: #155c39;
-  background: #155c39;
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 /* The day picked in the form */
 #week-strip [aria-pressed="true"] {
-  border-color: #1d2430;
-  box-shadow: 0 0 0 1px #1d2430;
+  border-color: var(--text);
+  box-shadow: 0 0 0 1px var(--text);
 }
 
 /* Today */

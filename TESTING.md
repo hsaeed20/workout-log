@@ -66,5 +66,14 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 - [ ] 34. Type 02 for reps, leave and press Back, fill in the rest → 02 is still blocked
 - [ ] 35. Select a day button with Tab, then add an entry in a second tab → the day button stays selected in the first
 
+## Date box
+- [ ] 36. Click the calendar icon → the calendar opens under the Date box, on the right side
+
+## Target reps menu
+- [ ] 37. Click Target Reps → the menu opens below the field, not over it; picking a range closes it
+
+## Light and dark
+- [ ] 38. With the page open, switch System Settings → Appearance between Light and Dark → the page follows without a refresh, and everything is readable in both
+
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
