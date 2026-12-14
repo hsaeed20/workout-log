@@ -42,6 +42,7 @@ const emptyMessage = document.querySelector("#empty-message");
 const storageWarning = document.querySelector("#storage-warning");
 const progressText = document.querySelector("#progress-text");
 const weekStrip = document.querySelector("#week-strip");
+const downloadButton = document.querySelector("#download-button");
 const dateInput = form.elements.date;
 const exerciseInput = form.elements.exercise;
 const suggestionList = document.querySelector("#exercise-suggestions");
@@ -181,7 +182,6 @@ function deleteEntry(id) {
   const entry = entries.find((item) => item.id === id);
   if (!isInCurrentWeek(entry.date)) {
     statusMessage.textContent = "Past weeks are locked, so this exercise can't be deleted.";
-    render();
     return;
   }
   const saved = updateEntries((list) => list.filter((item) => item.id !== id));
@@ -350,13 +350,15 @@ function renderEntryList() {
 function render() {
   renderProgress();
   renderEntryList();
+  updateBackupSection();
 }
 
 
 // ===== 8. Form rules and error messages =====
 
 // Only Monday of the current week up to today can be chosen.
-function updateDateLimits(today = new Date()) {
+function updateDateLimits() {
+  const today = new Date();
   form.elements.date.min = formatDate(getWeekStart(today));
   form.elements.date.max = formatDate(today);
 }
@@ -598,7 +600,7 @@ function updateThemeButton() {
 // Switches theme and remembers it. Switching back to the Mac's own theme clears the
 // choice, so the page follows the Mac again.
 function toggleTheme() {
-  const next = getTheme() === "dark" ? "light" : "dark";
+  const next = themeButton.dataset.next; // set by updateThemeButton()
   const choice = next === (macIsDark.matches ? "dark" : "light") ? "" : next;
   document.documentElement.dataset.theme = choice;
   updateThemeButton();
@@ -620,7 +622,119 @@ window.addEventListener("storage", (event) => {
 });
 
 
-// ===== 13. Start the page =====
+// ===== 13. Backup =====
+
+const backupFile = document.querySelector("#backup-file");
+const backupStatus = document.querySelector("#backup-status");
+const backupCount = document.querySelector("#backup-count");
+
+// Turns 1 into "1 exercise" and 3 into "3 exercises".
+function countExercises(count) {
+  return `${count} ${count === 1 ? "exercise" : "exercises"}`;
+}
+
+// Says how many exercises a backup would hold, including ones the list above doesn't show.
+// Example: "15 exercises saved, 12 from other weeks (not shown above)."
+function describeSaved(list) {
+  const otherWeeks = list.filter((entry) => !isInCurrentWeek(entry.date)).length;
+  const hidden = otherWeeks > 0 ? `, ${otherWeeks} from other weeks (not shown above)` : "";
+  return `${countExercises(list.length)} saved${hidden}.`;
+}
+
+// Updates the saved count, and grays out Download Backup when the log is empty. The button
+// can still be clicked, so it can say why.
+function updateBackupSection() {
+  backupCount.textContent = describeSaved(entries);
+  const isEmpty = String(entries.length === 0);
+  if (downloadButton.getAttribute("aria-disabled") === isEmpty) return;
+  downloadButton.setAttribute("aria-disabled", isEmpty);
+  backupStatus.textContent = ""; // the old message no longer applies
+}
+
+// Downloads every saved exercise, including past weeks, as one file.
+function downloadBackup() {
+  let list;
+  try {
+    list = loadEntries();
+  } catch (error) {
+    console.error(error);
+    backupStatus.textContent = "Your saved workouts couldn't be read, so no backup was made.";
+    return;
+  }
+  if (list.length === 0) {
+    backupStatus.textContent = "A backup cannot be made with empty entries.";
+    return;
+  }
+
+  // A web page saves a file by clicking a temporary download link.
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 2)], { type: "application/json" }));
+  link.download = `workout-log-backup-${formatDate(new Date())}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000); // frees the memory once it's saved
+  backupStatus.textContent = `Download started with ${countExercises(list.length)}.`;
+}
+
+// Returns the exercises in a backup file's text, or null if any part isn't valid.
+function readBackup(text) {
+  try {
+    const list = JSON.parse(text);
+    return Array.isArray(list) && list.every(isValidEntry) ? list : null;
+  } catch {
+    return null; // not JSON
+  }
+}
+
+// Adds the exercises from a backup. Nothing already saved is changed or removed, and
+// exercises that are already here (same id) are skipped.
+async function loadBackup(file) {
+  let list = null;
+  try {
+    list = readBackup(await file.text());
+  } catch (error) {
+    console.error(error); // the file couldn't be opened
+  }
+  if (list === null) {
+    backupStatus.textContent = "That file isn't a valid workout backup. Nothing was changed.";
+    return;
+  }
+
+  const added = [];
+  const saved = updateEntries((current) => {
+    const ids = new Set(current.map((entry) => entry.id));
+    for (const entry of list) {
+      if (ids.has(entry.id)) continue;
+      ids.add(entry.id);
+      added.push(entry);
+    }
+    return [...current, ...added];
+  });
+  render();
+
+  if (!saved) {
+    backupStatus.textContent = "Couldn't save the backup in this browser. Nothing was changed.";
+    return;
+  }
+  const otherWeeks = added.filter((entry) => !isInCurrentWeek(entry.date)).length;
+  const skipped = list.length - added.length;
+  backupStatus.textContent = `Added ${countExercises(added.length)}.` +
+    (otherWeeks > 0 ? ` ${otherWeeks} from other weeks, saved but not shown.` : "") +
+    (skipped > 0 ? ` Skipped ${skipped} already here.` : "");
+}
+
+downloadButton.addEventListener("click", downloadBackup);
+document.querySelector("#load-button").addEventListener("click", () => backupFile.click());
+
+// Runs once a file is picked. Clearing the picker lets the same file be picked again.
+backupFile.addEventListener("change", async () => {
+  const file = backupFile.files[0];
+  if (!file) return;
+  await loadBackup(file);
+  backupFile.value = "";
+});
+
+
+// ===== 14. Start the page =====
 
 // Runs once when the page opens: set today's date and show saved exercises.
 updateDateLimits();

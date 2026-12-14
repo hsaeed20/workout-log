@@ -277,6 +277,38 @@ select {
   white-space: nowrap; /* moves to the next line as a whole instead of splitting */
 }
 
+/* Backup: two equal buttons below the list */
+#backup {
+  margin-top: 32px;
+  border-top: 1px solid var(--border);
+}
+
+.backup-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); /* stacks on narrow windows */
+  gap: 12px;
+}
+
+.backup-buttons button {
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.backup-buttons button:hover:not([aria-disabled="true"]) {
+  border-color: var(--day-hover-border);
+  background: var(--day-hover);
+}
+
+/* Download is grayed out when there are no workouts */
+.backup-buttons button[aria-disabled="true"] {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 /* Red box for problems with saved data */
 #storage-warning {
   padding: 12px;

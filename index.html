@@ -87,6 +87,20 @@
       <p id="empty-message">No exercises logged this week.</p>
       <ul id="entry-list"></ul>
     </section>
+
+    <!-- Saves every workout to a file, or adds the workouts from one -->
+    <section id="backup">
+      <h2>Backup</h2>
+      <p>Workouts are saved only in this browser. Download a copy to keep them safe.</p>
+      <p id="backup-count"></p>
+      <div class="backup-buttons">
+        <button type="button" id="download-button">Download Backup</button>
+        <button type="button" id="load-button">Load Backup</button>
+      </div>
+      <!-- Hidden file picker, opened by the Load Backup button -->
+      <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      <p id="backup-status" role="status"></p>
+    </section>
   </main>
 </body>
 </html>

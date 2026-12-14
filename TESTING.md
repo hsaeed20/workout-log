@@ -87,5 +87,14 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 - [ ] 43. Click the sun or moon button → the theme switches; refresh → it stays that way
 - [ ] 44. Click it again → back to the Mac's theme, and the page follows the Mac's setting again
 
+## Backup
+Use a private window for 46-48, so test workouts don't mix with your real ones.
+- [ ] 45. Click Download Backup → a file with today's date appears in Downloads
+- [ ] 46. Click Load Backup and pick a backup → its exercises are added, and the message says how many
+- [ ] 47. Load the same file again → all are skipped, with no duplicates
+- [ ] 48. Load a file that isn't a backup → "That file isn't a valid workout backup", and nothing changes
+- [ ] 49. With no workouts saved, Download Backup is grayed out; click it → "A backup cannot be made with empty entries." and no file; add one → it works
+- [ ] 50. With only past workouts saved, This Week is empty but the Backup section says how many are saved from other weeks
+
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
