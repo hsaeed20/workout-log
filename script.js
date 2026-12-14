@@ -266,9 +266,15 @@ function describeTarget(entry) {
   return ` (Target ${entry.target}: ${result})`;
 }
 
-// Builds the line of text shown for one exercise in the list.
+// Describes the work done, e.g. "3 x 8 at 135 lb" or "3 x 8 at bodyweight".
+function describeWork(entry) {
+  const weight = entry.weight === 0 ? "bodyweight" : `${entry.weight} lb`;
+  return `${entry.sets} x ${entry.reps} at ${weight}`;
+}
+
+// Describes a whole exercise in one line, for messages and screen readers.
 function describeEntry(entry) {
-  return `${formatDayLabel(entry.date)}: ${entry.exercise}, ${entry.sets} x ${entry.reps} at ${entry.weight} lb${describeTarget(entry)}`;
+  return `${formatDayLabel(entry.date)}: ${entry.exercise}, ${describeWork(entry)}${describeTarget(entry)}`;
 }
 
 // Rebuilds the whole list from the entries array, so the page always matches the data.
@@ -284,10 +290,21 @@ function renderEntryList() {
   emptyMessage.hidden = visible.length > 0;
   entryList.replaceChildren(...visible.map((entry) => {
     const item = document.createElement("li");
-    const text = document.createElement("span");
+    const text = document.createElement("div");
+    const name = document.createElement("strong");
+    const details = document.createElement("span");
+    const target = document.createElement("span");
     const deleteButton = document.createElement("button");
 
-    text.textContent = describeEntry(entry);
+    // Name on the first line, details below. The target is separate so it never splits.
+    text.className = "entry";
+    target.className = "entry-target";
+    name.textContent = entry.exercise;
+    details.textContent = `${formatDayLabel(entry.date)}: ${describeWork(entry)}`;
+    target.textContent = describeTarget(entry).trim();
+    if (entry.target) details.append(" ", target);
+    text.append(name, details);
+
     deleteButton.type = "button";
     deleteButton.textContent = "Delete";
     deleteButton.setAttribute("aria-label", `Delete ${describeEntry(entry)}`);

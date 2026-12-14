@@ -142,6 +142,11 @@ select {
   min-width: 0;
 }
 
+/* Lets the message wrap even when an exercise name is one very long word */
+#status {
+  overflow-wrap: anywhere;
+}
+
 /* Add exercise: the main button */
 #entry-form button {
   border: 1px solid var(--accent);
@@ -194,8 +199,20 @@ select {
   border-top: 1px solid var(--border);
 }
 
-#entry-list span {
+/* One exercise: name on top, details below */
+.entry {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.entry span {
+  color: var(--muted);
+}
+
+.entry .entry-target {
+  white-space: nowrap; /* moves to the next line as a whole instead of splitting */
 }
 
 /* Red box for problems with saved data */
