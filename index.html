@@ -27,12 +27,18 @@
         Date
         <input type="date" name="date" required>
       </label>
-      <label>
-        Exercise
-        <input type="text" name="exercise" placeholder="Bench Press" maxlength="60"
-               pattern="[A-Za-z0-9 ]*[A-Za-z][A-Za-z0-9 ]*"
-               title="Use only letters, numbers and spaces, with at least one letter." required>
-      </label>
+      <!-- The list below the box is filled in by script.js while typing -->
+      <div class="exercise-field">
+        <label>
+          Exercise
+          <input type="text" name="exercise" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="exercise-suggestions" aria-autocomplete="list"
+                 placeholder="Bench Press" maxlength="60"
+                 pattern="[A-Za-z0-9 ]*[A-Za-z][A-Za-z0-9 ]*"
+                 title="Use only letters, numbers and spaces, with at least one letter." required>
+        </label>
+        <ul id="exercise-suggestions" role="listbox" aria-label="Suggested exercises" hidden></ul>
+      </div>
       <label>
         Sets
         <input type="number" name="sets" min="1" max="6" step="1" required>

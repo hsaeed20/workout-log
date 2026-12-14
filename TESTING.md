@@ -78,8 +78,12 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 ## Entry layout
 - [ ] 39. Each entry shows the name in bold with the details below; a weight of 0 shows as "bodyweight"
 
+## Exercise suggestions
+- [ ] 40. Click the empty Exercise box → no list; type "curl" → matches appear below the box; picking one fills it
+- [ ] 41. Type a name that isn't suggested, such as `Sled push` → it can still be added
+
 ## Light and dark
-- [ ] 40. With the page open, switch System Settings → Appearance between Light and Dark → the page follows without a refresh, and everything is readable in both
+- [ ] 42. With the page open, switch System Settings → Appearance between Light and Dark → the page follows without a refresh, and everything is readable in both
 
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)

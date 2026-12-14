@@ -8,6 +8,27 @@ const STORAGE_KEY = "workout-log-entries";
 const WEEKLY_GOAL = 5;
 const REST_DAYS = [0, 3];
 
+// Exercises suggested while typing. Any other name can still be entered.
+const MAX_SUGGESTIONS = 6;
+const EXERCISES = [
+  // Chest
+  "Bench Press", "Incline Bench Press", "Dumbbell Bench Press", "Incline Dumbbell Press",
+  "Chest Fly", "Cable Crossover", "Push Up", "Dip",
+  // Back
+  "Deadlift", "Pull Up", "Chin Up", "Lat Pulldown", "Barbell Row", "Dumbbell Row",
+  "Seated Cable Row", "T Bar Row", "Face Pull",
+  // Shoulders
+  "Overhead Press", "Dumbbell Shoulder Press", "Lateral Raise", "Rear Delt Fly", "Shrug",
+  // Legs
+  "Squat", "Front Squat", "Leg Press", "Romanian Deadlift", "Lunge",
+  "Bulgarian Split Squat", "Leg Extension", "Leg Curl", "Hip Thrust", "Calf Raise",
+  // Arms
+  "Barbell Curl", "Dumbbell Curl", "Hammer Curl", "Preacher Curl", "Triceps Pushdown",
+  "Skull Crusher",
+  // Core
+  "Hanging Leg Raise", "Cable Crunch",
+];
+
 
 // ===== 2. Page elements and current state =====
 
@@ -21,6 +42,8 @@ const storageWarning = document.querySelector("#storage-warning");
 const progressText = document.querySelector("#progress-text");
 const weekStrip = document.querySelector("#week-strip");
 const dateInput = form.elements.date;
+const exerciseInput = form.elements.exercise;
+const suggestionList = document.querySelector("#exercise-suggestions");
 
 // A copy of the saved exercises, including past weeks. Change it only with updateEntries().
 let entries = [];
@@ -389,7 +412,81 @@ dateInput.addEventListener("input", () => {
 });
 
 
-// ===== 9. Handling a new day =====
+// ===== 9. Exercise suggestions =====
+
+// Finds exercises where any word starts with the typed text, so "curl" finds "Leg Curl".
+function findExercises(text) {
+  const typed = text.trim().toLowerCase();
+  if (typed === "") return [];
+  return EXERCISES
+    .filter((name) => ` ${name.toLowerCase()}`.includes(` ${typed}`))
+    .slice(0, MAX_SUGGESTIONS);
+}
+
+// Closes the list.
+function hideSuggestions() {
+  suggestionList.hidden = true;
+  suggestionList.replaceChildren();
+  exerciseInput.setAttribute("aria-expanded", "false");
+  exerciseInput.removeAttribute("aria-activedescendant");
+}
+
+// Puts the chosen exercise in the box.
+function chooseSuggestion(name) {
+  exerciseInput.value = name;
+  hideSuggestions();
+}
+
+// Shows matches for what's typed. Nothing shows for an empty box or a name already complete.
+function showSuggestions() {
+  hideSuggestions();
+  const names = findExercises(exerciseInput.value);
+  if (names.length === 0 || (names.length === 1 && names[0] === exerciseInput.value)) return;
+
+  suggestionList.replaceChildren(...names.map((name, index) => {
+    const item = document.createElement("li");
+    item.id = `suggestion-${index}`;
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", "false");
+    item.textContent = name;
+    item.addEventListener("click", () => chooseSuggestion(name));
+    return item;
+  }));
+  suggestionList.hidden = false;
+  exerciseInput.setAttribute("aria-expanded", "true");
+}
+
+// Highlights the next (1) or previous (-1) suggestion, wrapping around at the ends.
+function moveSuggestion(step) {
+  const items = [...suggestionList.children];
+  const current = items.findIndex((item) => item.getAttribute("aria-selected") === "true");
+  const start = current === -1 && step === -1 ? 0 : current;
+  const next = items[(start + step + items.length) % items.length];
+  items.forEach((item) => item.setAttribute("aria-selected", String(item === next)));
+  exerciseInput.setAttribute("aria-activedescendant", next.id);
+}
+
+exerciseInput.addEventListener("input", showSuggestions);
+exerciseInput.addEventListener("blur", hideSuggestions);
+
+// Keeps the cursor in the box when the list is clicked. Otherwise it would close first.
+suggestionList.addEventListener("mousedown", (event) => event.preventDefault());
+
+// Arrow keys move through the list, Enter picks, Escape closes.
+exerciseInput.addEventListener("keydown", (event) => {
+  if (suggestionList.hidden) return;
+  const selected = suggestionList.querySelector('[aria-selected="true"]');
+
+  if (event.key === "ArrowDown") moveSuggestion(1);
+  else if (event.key === "ArrowUp") moveSuggestion(-1);
+  else if (event.key === "Enter" && selected) chooseSuggestion(selected.textContent);
+  else if (event.key === "Escape") hideSuggestions();
+  else return;
+  event.preventDefault(); // stops Enter from also submitting the form
+});
+
+
+// ===== 10. Handling a new day =====
 
 // Catches up when the page was left open overnight. Returns true if it changed the date box.
 // A different day picked by the user is kept, unless it is no longer allowed.
@@ -425,7 +522,7 @@ addButton.addEventListener("click", (event) => {
 });
 
 
-// ===== 10. Submitting the form =====
+// ===== 11. Submitting the form =====
 
 // Form values always arrive as text, so the numbers are converted here.
 function readForm() {
@@ -445,6 +542,7 @@ function clearForm() {
   for (const name of ["exercise", "sets", "target", "reps", "weight"]) {
     form.elements[name].value = "";
   }
+  hideSuggestions();
   form.elements.exercise.focus();
 }
 
@@ -476,7 +574,7 @@ form.addEventListener("invalid", () => {
 }, true);
 
 
-// ===== 11. Start the page =====
+// ===== 12. Start the page =====
 
 // Runs once when the page opens: set today's date and show saved exercises.
 updateDateLimits();

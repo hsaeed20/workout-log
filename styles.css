@@ -126,6 +126,35 @@ select {
   }
 }
 
+/* Exercise suggestions, shown below the box while typing */
+.exercise-field {
+  position: relative;
+  min-width: 0;
+}
+
+#exercise-suggestions {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin: 4px 0;
+  padding: 4px;
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  list-style: none;
+}
+
+#exercise-suggestions li {
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+#exercise-suggestions li:hover,
+#exercise-suggestions [aria-selected="true"] {
+  background: var(--day-hover);
+}
+
 /* Date box on the right. The pop-up calendar always opens at the box's left edge,
    so this is what makes it open on the right side. */
 .date-row {
