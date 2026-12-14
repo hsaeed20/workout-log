@@ -9,7 +9,7 @@ each add, and the button pauses for 2 seconds.
 
 ## Adding and deleting
 - [ ] 1. Add the base entry → appears in the list; form clears but keeps the date
-- [ ] 2. Double-click Add exercise → only one entry is added
+- [ ] 2. Double-click Add Exercise → only one entry is added
 - [ ] 3. Add three exercises, delete the middle one → only that one disappears
 - [ ] 4. Delete every entry → "No exercises logged this week."
 - [ ] 5. Delete an entry, then add it again → accepted
@@ -73,7 +73,7 @@ The next test replaces your saved workouts, so run it in a separate browser prof
 - [ ] 37. Click Target Reps → the menu opens below the field, not over it; picking a range closes it
 
 ## Buttons
-- [ ] 38. Add exercise is green and grays out for 2 seconds after an add; Delete turns red when pointed at
+- [ ] 38. Add Exercise is green and grays out for 2 seconds after an add; Delete turns red when pointed at
 
 ## Entry layout
 - [ ] 39. Each entry shows the name in bold with the details below; a weight of 0 shows as "bodyweight"
