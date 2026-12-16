@@ -15,7 +15,7 @@ Built with plain HTML, CSS and JavaScript. There is nothing to install, no accou
 
 ## Run it
 
-The live version is at https://workout-log-mvsd.netlify.app. It's private for now, so it asks you to sign in to Netlify. Every push to `main` updates it.
+The live version is at https://workout-log-mvsd.netlify.app. Every push to `main` updates it.
 
 To run it on your computer instead:
 
