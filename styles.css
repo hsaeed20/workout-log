@@ -38,7 +38,7 @@ body {
 main {
   max-width: 640px;
   margin: 0 auto;
-  padding: 32px 16px;
+  padding: 32px 16px 112px; /* extra space at the bottom so the hosting badge doesn't cover anything */
 }
 
 h1 {
