@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const FILES = {
   "/": ["index.html", "text/html"],
   "/script.js": ["script.js", "text/javascript"],
+  "/auth.js": ["auth.js", "text/javascript"],
   "/styles.css": ["styles.css", "text/css"],
 };
 
@@ -14,4 +15,4 @@ createServer(async (request, response) => {
   if (!file) return response.writeHead(404).end();
   const body = await readFile(new URL(`../site/${file[0]}`, import.meta.url));
   response.writeHead(200, { "Content-Type": file[1] }).end(body);
-}).listen(4173, "localhost");
+}).listen(4173, "localhost", () => console.log("Workout Log is at http://localhost:4173"));

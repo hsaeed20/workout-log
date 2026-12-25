@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 
-// Opens the page on Thursday, Dec 17, 2026 at 10 AM, with any version 1.0 data already saved.
+// Opens the page on Thursday, Dec 17, 2026 at 10 AM and signs in, with any version 1.0 data already saved.
 export async function openApp(page, savedEntries) {
   await page.clock.install({ time: new Date("2026-12-17T10:00:00-06:00") });
   await page.goto("/");
+  await signIn(page);
   if (savedEntries) {
     await page.evaluate((list) => {
       localStorage.setItem("workout-log-entries", JSON.stringify(list));
@@ -49,4 +50,32 @@ export async function loadBackup(page, list) {
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(list)),
   });
+}
+
+// The button that opens Google's popup.
+export function signInButton(page) {
+  return page.getByRole("button", { name: "Sign in with Google" });
+}
+
+// Signs in through the popup as a new fake Google user. Each has its own email, because every
+// test shares one emulator.
+export async function signIn(page, { email = `${crypto.randomUUID()}@example.com` } = {}) {
+  const popup = await openPopup(page);
+  await finishSignIn(popup, email);
+  await page.getByText(`Signed in as ${email}`).waitFor();
+  return email;
+}
+
+// Clicks the Google button and returns the popup it opens.
+export async function openPopup(page) {
+  const [popup] = await Promise.all([page.waitForEvent("popup"), signInButton(page).click()]);
+  return popup;
+}
+
+// Fills in the emulator's popup and picks that user.
+export async function finishSignIn(popup, email) {
+  await popup.waitForLoadState(); // its buttons do nothing until it has fully loaded
+  await popup.getByRole("button", { name: "Add new account" }).click();
+  await popup.locator("#email-input").fill(email);
+  await popup.getByRole("button", { name: /^Sign in with/ }).click();
 }

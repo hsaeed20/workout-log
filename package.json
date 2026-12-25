@@ -7,10 +7,12 @@
     "node": ">=22"
   },
   "scripts": {
+    "start": "firebase emulators:exec --only auth --project demo-workout-log \"node tests/server.js\"",
     "pretest": "playwright install chromium",
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "firebase-tools": "^16.0.1"
   }
 }

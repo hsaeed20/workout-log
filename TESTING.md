@@ -1,10 +1,12 @@
 # Manual test cases
 
-Run `npm test` first. It covers adding, deleting, reloading, weekly progress and backups
-automatically. This checklist covers the rest, and is good for quick checks by hand.
+Run `npm test` first. It covers signing in and out, adding, deleting, reloading, weekly
+progress and backups automatically. This checklist covers the rest, and is good for quick checks by hand.
 
 Run these in the browser before committing a change. Tick each box as it passes,
 then clear the ticks before the next run.
+
+Start the app with `npm start`, open http://localhost:4173 and sign in as a made-up user.
 
 **Base entry:** Squat, today, 3 sets, no target, 8 reps, 135 lb.
 Start from the base entry and change only what the test says. The form clears after
@@ -98,6 +100,14 @@ Use a private window for 46-48, so test workouts don't mix with your real ones.
 - [ ] 48. Load a file that isn't a backup → "That file isn't a valid workout backup", and nothing changes
 - [ ] 49. With no workouts saved, Download Backup is grayed out; click it → "A backup cannot be made with empty entries." and no file; add one → it works
 - [ ] 50. With only past workouts saved, This Week is empty but the Backup section says how many are saved from other weeks
+
+## Signing in
+- [ ] 51. Open the page signed out → the explanation and Google button show, and the log doesn't
+- [ ] 52. Sign in → the log shows, with "Signed in as" and the email; refresh → still signed in
+- [ ] 53. Open a second tab, then sign out in the first → both tabs show the signed-out screen
+- [ ] 54. Close the Google window without finishing → within about 10 seconds, a message says it closed before you finished
+- [ ] 55. Block pop-ups for the site and click the button → a message says to allow them
+- [ ] 56. Turn on VoiceOver (Command-F5), sign in and out using only the keyboard → "Signed in as" and "You're signed out" are read aloud
 
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)

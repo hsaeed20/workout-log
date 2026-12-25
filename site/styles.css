@@ -86,6 +86,62 @@ header {
   display: none;
 }
 
+/* Signed-out screen and its messages */
+#signed-out,
+#auth-status {
+  text-align: center;
+}
+
+#sign-in-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 20px;
+  border: 1px solid var(--field-border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#sign-in-button:hover {
+  border-color: var(--day-hover-border);
+  background: var(--day-hover);
+}
+
+#sign-in-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Who is signed in, with Sign Out on the right */
+#account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+#account-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+#sign-out-button {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+#sign-out-button:hover {
+  border-color: var(--day-hover-border);
+  background: var(--day-hover);
+}
+
 /* Form: one field per row, label above its box */
 form {
   display: grid;
