@@ -1,0 +1,16 @@
+{
+  "name": "workout-log-tests",
+  "private": true,
+  "description": "Test tools only. The app in site/ needs none of this.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "pretest": "playwright install chromium",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}

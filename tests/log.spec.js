@@ -1,0 +1,65 @@
+import { test, expect } from "@playwright/test";
+import { addExercise, deleteButton, exerciseNames, openApp } from "./helpers.js";
+
+test("an added exercise appears in the list, and the form clears but keeps the date", async ({ page }) => {
+  await openApp(page);
+  await addExercise(page, "Squat");
+
+  await expect(page.locator("#entry-list li")).toContainText("SquatThu, Dec 17: 3 x 8 at 135 lb");
+  await expect(page.getByRole("combobox", { name: "Exercise" })).toHaveValue("");
+  await expect(page.getByLabel("Date")).toHaveValue("2026-12-17");
+});
+
+test("deleting an exercise removes only that one", async ({ page }) => {
+  await openApp(page);
+  for (const name of ["Squat", "Lunge", "Dip"]) await addExercise(page, name);
+  await deleteButton(page, "Lunge").click();
+
+  await expect(exerciseNames(page)).toHaveText(["Dip", "Squat"]);
+});
+
+test("deleting the only exercise shows the empty message", async ({ page }) => {
+  await openApp(page);
+  await addExercise(page, "Squat");
+  await deleteButton(page, "Squat").click();
+
+  await expect(page.getByText("No exercises logged this week.")).toBeVisible();
+});
+
+test("added and deleted exercises stay that way after a reload", async ({ page }) => {
+  await openApp(page);
+  await addExercise(page, "Squat");
+  await addExercise(page, "Lunge");
+  await deleteButton(page, "Squat").click();
+  await page.reload();
+
+  await expect(exerciseNames(page)).toHaveText(["Lunge"]);
+});
+
+test("exercises are listed newest day first, then newest logged first", async ({ page }) => {
+  await openApp(page);
+  await addExercise(page, "Squat");
+  await addExercise(page, "Lunge");
+  await addExercise(page, "Dip", { date: "2026-12-14" });
+  await page.reload();
+
+  await expect(exerciseNames(page)).toHaveText(["Lunge", "Squat", "Dip"]);
+});
+
+test("weekly progress counts days, not exercises", async ({ page }) => {
+  await openApp(page);
+  const monday = page.getByRole("button", { name: /^Mon/ });
+  await expect(page.getByText("0 of 5 days")).toBeVisible();
+
+  await addExercise(page, "Squat");
+  await addExercise(page, "Lunge");
+  await expect(page.getByText("1 of 5 days")).toBeVisible();
+
+  await addExercise(page, "Dip", { date: "2026-12-14" });
+  await expect(page.getByText("2 of 5 days")).toBeVisible();
+  await expect(monday).toContainText("Done");
+
+  await deleteButton(page, "Dip").click();
+  await expect(page.getByText("1 of 5 days")).toBeVisible();
+  await expect(monday).not.toContainText("Done");
+});

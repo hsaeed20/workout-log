@@ -1,5 +1,8 @@
 # Manual test cases
 
+Run `npm test` first. It covers adding, deleting, reloading, weekly progress and backups
+automatically. This checklist covers the rest, and is good for quick checks by hand.
+
 Run these in the browser before committing a change. Tick each box as it passes,
 then clear the ticks before the next run.
 

@@ -20,9 +20,18 @@ The live version is at https://workout-log-mvsd.netlify.app. Every push to `main
 To run it on your computer instead:
 
 1. Download or clone this repo.
-2. Open `index.html` in your browser.
+2. Open `site/index.html` in your browser.
 
 It has been tested in Brave. Other browsers haven't been tested yet.
+
+## Run the tests
+
+The tests use the real page in a browser and never touch your own workouts. They need [Node.js](https://nodejs.org) 22 or newer.
+
+1. Run `npm install` once.
+2. Run `npm test`. It downloads a test browser the first time, starts a local server and runs every test.
+
+These tools are only for testing. The app itself has no build step, and only the `site` folder goes live.
 
 ## Where workouts are saved
 
@@ -36,15 +45,17 @@ Clearing your browser's site data erases them, so use **Download Backup** regula
 - Wednesday and Sunday are planned rest days, but a workout on either one still counts.
 - Entries can't be edited. Delete the entry and add it again.
 
-The weekly goal, rest days and suggested exercises are at the top of `script.js`.
+The weekly goal, rest days and suggested exercises are at the top of `site/script.js`.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The page: form, progress, list and backup buttons |
-| `styles.css` | Layout, and the light and dark colors |
-| `script.js` | Saving, calculations and drawing the page, in labeled sections |
+| `site/index.html` | The page: form, progress, list and backup buttons |
+| `site/styles.css` | Layout, and the light and dark colors |
+| `site/script.js` | Saving, calculations and drawing the page, in labeled sections |
+| `tests/` | Automated tests, and the local server they use |
+| `netlify.toml` | Tells Netlify to publish only the `site` folder |
 | `TESTING.md` | Checklist for testing the page by hand |
 
 ## Ideas for later

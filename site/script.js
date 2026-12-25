@@ -92,11 +92,23 @@ function isInCurrentWeek(dateText) {
 
 // ===== 4. Saving and loading =====
 
+// Checks an entry's ID. New entries have a random ID and a log time. Version 1.0 entries
+// have only a number, which is also the time they were logged.
+function hasValidId(entry) {
+  if (typeof entry.id === "string") return entry.id !== "" && Number.isFinite(entry.loggedAt);
+  return Number.isFinite(entry.id);
+}
+
+// Returns when an entry was logged, to keep the order within a day.
+function getLoggedAt(entry) {
+  return entry.loggedAt ?? entry.id;
+}
+
 // Checks the shape of a saved entry, not the form's limits. That way, changing a
 // limit later doesn't make older workouts unreadable.
 function isValidEntry(entry) {
   return entry !== null && typeof entry === "object" &&
-    Number.isFinite(entry.id) &&
+    hasValidId(entry) &&
     /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && formatDate(parseDate(entry.date)) === entry.date &&
     typeof entry.exercise === "string" && entry.exercise !== "" &&
     [entry.sets, entry.reps, entry.weight].every((n) => Number.isInteger(n) && n >= 0) &&
@@ -171,7 +183,7 @@ window.addEventListener("storage", (event) => {
 
 // Saves a new exercise and redraws the list. Returns false if it couldn't be saved.
 function addEntry(entry) {
-  const saved = updateEntries((list) => [...list, { id: Date.now(), ...entry }]);
+  const saved = updateEntries((list) => [...list, { id: crypto.randomUUID(), loggedAt: Date.now(), ...entry }]);
   render();
   return saved;
 }
@@ -305,7 +317,7 @@ function describeEntry(entry) {
 function renderEntryList() {
   const visible = entries
     .filter((entry) => isInCurrentWeek(entry.date))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    .sort((a, b) => b.date.localeCompare(a.date) || getLoggedAt(b) - getLoggedAt(a));
 
   const oldButtons = [...entryList.querySelectorAll("button")];
   const focusedIndex = oldButtons.indexOf(document.activeElement);
