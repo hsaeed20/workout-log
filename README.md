@@ -41,7 +41,7 @@ The tests use the real page in a browser and never touch your own workouts. They
 2. Stop `npm start` if it's running, because the tests start their own copy.
 3. Run `npm test`. It downloads a test browser the first time, then runs every test.
 
-These tools are only for testing. The app itself has no build step, and only the `site` folder goes live.
+The tools `npm install` adds are only for running and testing on your computer. Only the `site` folder goes live.
 
 ## Where workouts are saved
 

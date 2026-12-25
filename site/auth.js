@@ -21,18 +21,22 @@ const SIGN_IN_ERRORS = {
 };
 const OTHER_ERROR = "Sign-in didn't work. Please try again.";
 
+// How long to show only "Loading…" before saying there may be no connection.
+const SLOW_LOAD_MS = 8000;
+
 // Parts of the page this script uses.
 const signedOutScreen = document.querySelector("#signed-out");
 const logScreen = document.querySelector("#log");
 const authStatus = document.querySelector("#auth-status");
 const signInButton = document.querySelector("#sign-in-button");
 const signOutButton = document.querySelector("#sign-out-button");
-const accountName = document.querySelector("#account-name");
+const signedInAs = document.querySelector("#signed-in-as");
 
 // Firebase once it has loaded, or the attempt in progress.
 let firebaseLoading = null;
 
-// Downloads Firebase and connects it to the emulator.
+// Downloads Firebase, connects it to the emulator, and shows the right screen now and after
+// every sign-in or sign-out.
 async function loadFirebase() {
   const [{ initializeApp }, authLibrary] = await Promise.all([
     import(`${FIREBASE_URL}/firebase-app.js`),
@@ -41,6 +45,7 @@ async function loadFirebase() {
   const auth = authLibrary.getAuth(initializeApp(FIREBASE_CONFIG));
   authLibrary.connectAuthEmulator(auth, EMULATOR_URL, { disableWarnings: true });
   authLibrary.onAuthStateChanged(auth, showScreen);
+  await auth.authStateReady(); // waits until it knows whether someone is signed in
   return { auth, ...authLibrary };
 }
 
@@ -53,14 +58,22 @@ function getFirebase() {
   return firebaseLoading;
 }
 
-// Loads Firebase, which then shows the right screen. Without it, only the signed-out screen can show.
+// Shows the signed-out screen when Firebase can't be reached.
+function showNoConnection() {
+  signedOutScreen.hidden = false;
+  authStatus.textContent = NO_CONNECTION;
+}
+
+// Loads Firebase. If that fails or is slow, says so. A slow load can still finish later.
 async function start() {
+  const slowTimer = setTimeout(showNoConnection, SLOW_LOAD_MS);
   try {
     await getFirebase();
   } catch (error) {
     console.error(error);
-    signedOutScreen.hidden = false;
-    authStatus.textContent = NO_CONNECTION;
+    showNoConnection();
+  } finally {
+    clearTimeout(slowTimer);
   }
 }
 
@@ -72,27 +85,37 @@ function showScreen(user) {
 
   signedOutScreen.hidden = user !== null;
   logScreen.hidden = user === null;
-  accountName.textContent = user ? `Signed in as ${user.email ?? user.displayName}` : "";
+  signedInAs.textContent = user ? `Signed in as ${user.email ?? user.displayName}` : "";
   authStatus.textContent = justSignedOut ? "You're signed out." : "";
 
-  if (justSignedIn) accountName.focus();
+  if (justSignedIn) signedInAs.focus();
   if (justSignedOut) signInButton.focus();
 }
 
 // Opens Google's popup. Firebase asks only for basic details unless told otherwise.
 async function signIn() {
-  authStatus.textContent = ""; // cleared first, so a repeated message is announced again
+  authStatus.textContent = "";
   if (!navigator.onLine) {
-    authStatus.textContent = NO_CONNECTION;
+    setTimeout(showNoConnection, 100); // the short gap lets a repeated message be announced again
     return;
   }
 
   let firebase;
   try {
+    authStatus.textContent = "Loading…";
     firebase = await getFirebase();
+    authStatus.textContent = "";
   } catch (error) {
     console.error(error);
-    authStatus.textContent = NO_CONNECTION;
+    showNoConnection();
+    return;
+  }
+
+  if (firebase.auth.currentUser) return; // the load found an earlier session
+
+  // Browsers block a popup that opens too long after the click, such as after a slow load.
+  if (navigator.userActivation?.isActive === false) {
+    authStatus.textContent = "Google sign-in is ready now. Click the button again.";
     return;
   }
 
@@ -100,14 +123,20 @@ async function signIn() {
     await firebase.signInWithPopup(firebase.auth, new firebase.GoogleAuthProvider());
   } catch (error) {
     console.error(error);
+    if (firebase.auth.currentUser) return; // already signed in from another tab
     authStatus.textContent = SIGN_IN_ERRORS[error.code] ?? OTHER_ERROR;
   }
 }
 
 // Ends the session. showScreen() then runs by itself.
 async function signOut() {
-  const firebase = await getFirebase();
-  await firebase.signOut(firebase.auth);
+  try {
+    const firebase = await getFirebase();
+    await firebase.signOut(firebase.auth);
+  } catch (error) {
+    console.error(error);
+    authStatus.textContent = "Couldn't sign out. Please try again.";
+  }
 }
 
 signInButton.addEventListener("click", signIn);

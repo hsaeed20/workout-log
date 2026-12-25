@@ -123,7 +123,7 @@ header {
   gap: 16px;
 }
 
-#account-name {
+#signed-in-as {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--muted);

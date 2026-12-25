@@ -4,7 +4,7 @@ import { finishSignIn, openPopup, signIn, signInButton } from "./helpers.js";
 test("a signed-out visitor sees the explanation and Google button, not the log", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expect(signInButton(page)).toBeVisible();
   await expect(page.getByText("Log your strength workouts")).toBeVisible();
   await expect(page.getByRole("heading", { name: "This Week" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Add Exercise" })).toBeHidden();
@@ -72,8 +72,10 @@ test("closing the popup says sign-in wasn't finished, and trying again works", a
 
 test("clicking the Google button twice shows no error, and the second popup works", async ({ page }) => {
   await page.goto("/");
-  await openPopup(page);
+  const firstPopup = await openPopup(page);
+  const firstClosed = firstPopup.waitForEvent("close");
   const popup = await openPopup(page);
+  await firstClosed; // Firebase has now canceled the first attempt
   await expect(page.getByRole("status")).toHaveText("");
   await finishSignIn(popup, "twice@example.com");
 
@@ -147,4 +149,48 @@ test("the theme button works before and after signing in", async ({ page }) => {
   await expect(root).toHaveCSS("color-scheme", "dark");
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await expect(root).toHaveCSS("color-scheme", "light dark"); // back to following the device
+});
+
+test("if Google sign-in is slow to load, the page says so instead of loading forever", async ({ page, context }) => {
+  await context.route("https://www.gstatic.com/**", () => {}); // never answers
+  await page.clock.install();
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Loading…");
+  await page.clock.fastForward(8000);
+
+  await expect(signInButton(page)).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText(/needs a connection/);
+});
+
+test("if a click waits too long to open the popup, the page asks for another click", async ({ page, context }) => {
+  await context.route("https://www.gstatic.com/**", (route) => route.abort());
+  // What the browser reports once a click is too old to open a popup.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userActivation", { value: { isActive: false } });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText(/needs a connection/);
+  await context.unroute("https://www.gstatic.com/**");
+  await signInButton(page).click();
+
+  await expect(page.getByRole("status")).toHaveText(/ready now.*again/);
+});
+
+test("a popup left open after signing in from another tab shows no error", async ({ page, context }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const leftover = await openPopup(page);
+  await leftover.waitForLoadState();
+  const otherTab = await context.newPage();
+  await otherTab.goto("/");
+  const email = await signIn(otherTab);
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+
+  const canceled = page.waitForEvent("console", (message) => message.text().includes("popup-closed-by-user"));
+  await leftover.close();
+  await expect(async () => {
+    await page.clock.fastForward(5000);
+    await Promise.race([canceled, new Promise((_, reject) => setTimeout(reject, 200))]);
+  }).toPass();
+  await expect(page.locator("#auth-status")).toHaveText("");
 });

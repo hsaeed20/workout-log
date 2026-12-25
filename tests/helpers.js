@@ -59,7 +59,8 @@ export function signInButton(page) {
 
 // Signs in through the popup as a new fake Google user. Each has its own email, because every
 // test shares one emulator.
-export async function signIn(page, { email = `${crypto.randomUUID()}@example.com` } = {}) {
+export async function signIn(page) {
+  const email = `${crypto.randomUUID()}@example.com`;
   const popup = await openPopup(page);
   await finishSignIn(popup, email);
   await page.getByText(`Signed in as ${email}`).waitFor();

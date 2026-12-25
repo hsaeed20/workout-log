@@ -1,7 +1,7 @@
 {
   "name": "workout-log-tests",
   "private": true,
-  "description": "Test tools only. The app in site/ needs none of this.",
+  "description": "Tools for running and testing on this computer. The live site needs none of them.",
   "type": "module",
   "engines": {
     "node": ">=22"
