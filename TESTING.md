@@ -101,3 +101,6 @@ Use a private window for 46-48, so test workouts don't mix with your real ones.
 
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
+- A tab left open on version 1.0 can't read new entries. If the new version adds one in the
+  same browser, the old tab removes it from the list and keeps a copy in browser storage
+  under `workout-log-entries-damaged-`. Reload old tabs after an update to avoid this.

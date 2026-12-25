@@ -92,9 +92,9 @@ function isInCurrentWeek(dateText) {
 
 // ===== 4. Saving and loading =====
 
-// Checks an entry's ID. New entries have a random ID and a log time. Version 1.0 entries
+// Checks an entry's ID and log time. New entries have a random ID and a log time. Version 1.0 entries
 // have only a number, which is also the time they were logged.
-function hasValidId(entry) {
+function hasValidIdAndTime(entry) {
   if (typeof entry.id === "string") return entry.id !== "" && Number.isFinite(entry.loggedAt);
   return Number.isFinite(entry.id);
 }
@@ -108,7 +108,7 @@ function getLoggedAt(entry) {
 // limit later doesn't make older workouts unreadable.
 function isValidEntry(entry) {
   return entry !== null && typeof entry === "object" &&
-    hasValidId(entry) &&
+    hasValidIdAndTime(entry) &&
     /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && formatDate(parseDate(entry.date)) === entry.date &&
     typeof entry.exercise === "string" && entry.exercise !== "" &&
     [entry.sets, entry.reps, entry.weight].every((n) => Number.isInteger(n) && n >= 0) &&

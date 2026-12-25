@@ -3,7 +3,7 @@ import { addExercise, deleteButton, downloadBackup, exerciseNames, loadBackup, o
 
 const SAME_MOMENT = new Date("2026-12-17T10:05:00-06:00");
 
-test("exercises added on two devices at the same moment are both kept", async ({ page, browser }) => {
+test("entries added on two devices at the same moment are both kept", async ({ page, browser }) => {
   const otherDevice = await browser.newContext();
   const otherPage = await otherDevice.newPage();
   for (const [device, name] of [[page, "Squat"], [otherPage, "Lunge"]]) {

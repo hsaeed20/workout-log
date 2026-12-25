@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { addExercise, deleteButton, exerciseNames, openApp } from "./helpers.js";
 
-test("an added exercise appears in the list, and the form clears but keeps the date", async ({ page }) => {
+test("an added entry appears in the list, and the form clears but keeps the date", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
 
@@ -10,7 +10,7 @@ test("an added exercise appears in the list, and the form clears but keeps the d
   await expect(page.getByLabel("Date")).toHaveValue("2026-12-17");
 });
 
-test("deleting an exercise removes only that one", async ({ page }) => {
+test("deleting an entry removes only that one", async ({ page }) => {
   await openApp(page);
   for (const name of ["Squat", "Lunge", "Dip"]) await addExercise(page, name);
   await deleteButton(page, "Lunge").click();
@@ -18,7 +18,7 @@ test("deleting an exercise removes only that one", async ({ page }) => {
   await expect(exerciseNames(page)).toHaveText(["Dip", "Squat"]);
 });
 
-test("deleting the only exercise shows the empty message", async ({ page }) => {
+test("deleting the only entry shows the empty message", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
   await deleteButton(page, "Squat").click();
@@ -26,7 +26,7 @@ test("deleting the only exercise shows the empty message", async ({ page }) => {
   await expect(page.getByText("No exercises logged this week.")).toBeVisible();
 });
 
-test("added and deleted exercises stay that way after a reload", async ({ page }) => {
+test("added and deleted entries stay that way after a reload", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
   await addExercise(page, "Lunge");
@@ -36,7 +36,7 @@ test("added and deleted exercises stay that way after a reload", async ({ page }
   await expect(exerciseNames(page)).toHaveText(["Lunge"]);
 });
 
-test("exercises are listed newest day first, then newest logged first", async ({ page }) => {
+test("entries are listed newest day first, then newest logged first", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
   await addExercise(page, "Lunge");
@@ -46,7 +46,7 @@ test("exercises are listed newest day first, then newest logged first", async ({
   await expect(exerciseNames(page)).toHaveText(["Lunge", "Squat", "Dip"]);
 });
 
-test("weekly progress counts days, not exercises", async ({ page }) => {
+test("weekly progress counts days, not entries", async ({ page }) => {
   await openApp(page);
   const monday = page.getByRole("button", { name: /^Mon/ });
   await expect(page.getByText("0 of 5 days")).toBeVisible();
