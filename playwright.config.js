@@ -1,11 +1,12 @@
 import { defineConfig } from "@playwright/test";
 
-// Starts the sign-in emulator and local server, then runs the tests side by side in Chromium.
+// Starts the emulators and local server, then runs the tests side by side in Chromium.
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
-  timeout: 15000,
-  expect: { timeout: 3000 },
+  workers: 3, // some tests open two browsers, and more at once overloads the computer
+  timeout: 30000,
+  expect: { timeout: 10000 }, // only a failing check waits this long
   use: {
     baseURL: "http://localhost:4173",
     timezoneId: "America/Chicago",
@@ -14,5 +15,7 @@ export default defineConfig({
   webServer: {
     command: "npm start",
     url: "http://localhost:4173",
+    // Lets the emulators close properly. Otherwise the database one keeps running and blocks the next run.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
   },
 });

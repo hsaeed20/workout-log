@@ -6,6 +6,7 @@ const FILES = {
   "/": ["index.html", "text/html"],
   "/script.js": ["script.js", "text/javascript"],
   "/auth.js": ["auth.js", "text/javascript"],
+  "/sync.js": ["sync.js", "text/javascript"],
   "/styles.css": ["styles.css", "text/css"],
 };
 

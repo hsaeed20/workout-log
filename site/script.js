@@ -1,8 +1,7 @@
 // ===== 1. Settings =====
 
-// Settings: the pause after each add, and the name the saved list is stored under.
+// Settings: the pause after each add, and the name the chosen theme is stored under.
 const ADD_COOLDOWN_MS = 2000;
-const STORAGE_KEY = "workout-log-entries";
 const THEME_KEY = "workout-log-theme"; // also used in index.html
 
 // Weekly goal, and planned rest days as getDay() numbers: 0 is Sunday, 3 is Wednesday.
@@ -38,6 +37,7 @@ const form = document.querySelector("#entry-form");
 const statusMessage = document.querySelector("#status");
 const addButton = form.querySelector("button");
 const entryList = document.querySelector("#entry-list");
+const listHeading = document.querySelector("#list-heading");
 const emptyMessage = document.querySelector("#empty-message");
 const storageWarning = document.querySelector("#storage-warning");
 const progressText = document.querySelector("#progress-text");
@@ -47,8 +47,17 @@ const dateInput = form.elements.date;
 const exerciseInput = form.elements.exercise;
 const suggestionList = document.querySelector("#exercise-suggestions");
 
-// A copy of the saved exercises, including past weeks. Change it only with updateEntries().
+// A copy of the Account's Entries, including past weeks. Only showEntries() and closeLog() change it.
 let entries = [];
+
+// False until the Account's Entries have arrived.
+let hasLoaded = false;
+
+// Adds and deletes Entries in the signed-in Account. It comes from sync.js, and is null when signed out.
+let accountSync = null;
+
+// The last Entry deleted on this page, to tell it apart from one deleted on another device.
+let lastDeletedId = null;
 
 // The day the page last knew about. If it differs from the real date, midnight has passed.
 let lastSeenDay = formatDate(new Date());
@@ -90,7 +99,7 @@ function isInCurrentWeek(dateText) {
 }
 
 
-// ===== 4. Saving and loading =====
+// ===== 4. The Account's Entries =====
 
 // Checks an entry's ID and log time. New entries have a random ID and a log time. Version 1.0 entries
 // have only a number, which is also the time they were logged.
@@ -121,96 +130,83 @@ function showStorageWarning(text) {
   storageWarning.hidden = false;
 }
 
-// Writes the whole list to browser storage as text.
-function saveEntries(list) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+// Called by auth.js after signing in, with the Account to save to.
+function openLog(sync) {
+  accountSync = sync;
 }
 
-// Reads the saved list. If any of it is damaged, the original is copied before it is
-// replaced with the readable entries. If the copy fails, the original is left alone.
-function loadEntries() {
-  const text = localStorage.getItem(STORAGE_KEY);
-  if (text === null) return [];
-
-  let saved = null;
-  try {
-    saved = JSON.parse(text);
-  } catch {
-    // Not valid JSON, so nothing in it can be recovered automatically.
-  }
-  const readable = Array.isArray(saved) ? saved.filter(isValidEntry) : [];
-  if (Array.isArray(saved) && readable.length === saved.length) return readable;
-
-  const backupKey = `${STORAGE_KEY}-damaged-${Date.now()}`;
-  localStorage.setItem(backupKey, text);
-  saveEntries(readable);
-  showStorageWarning(`Some saved workouts couldn't be read. Exercises recovered: ${readable.length}. The original data is kept in this browser's storage as "${backupKey}".`);
-  return readable;
-}
-
-// Applies a change to the latest saved list, not this tab's copy, so two open tabs
-// can't overwrite each other. Returns false if the browser couldn't save.
-function updateEntries(change) {
-  try {
-    const updated = change(loadEntries());
-    saveEntries(updated);
-    entries = updated;
-    return true;
-  } catch (error) {
-    console.error(error);
-    return false;
-  }
-}
-
-// Shows what is saved, when the page opens or another tab makes a change.
-function showSavedEntries() {
-  try {
-    entries = loadEntries();
-  } catch (error) {
-    console.error(error);
-    showStorageWarning("Your saved workouts couldn't be opened. They have not been changed. Try reloading the page.");
-  }
+// Called by auth.js after signing out. Clears the page, so the next Account starts fresh.
+function closeLog() {
+  accountSync = null;
+  entries = [];
+  hasLoaded = false;
+  statusMessage.textContent = "";
+  backupStatus.textContent = "";
+  storageWarning.hidden = true;
+  clearFields();
+  dateInput.value = formatDate(new Date());
+  dateInput.setCustomValidity("");
   render();
 }
 
-// Fires only when a different tab changes the saved data. The key is null if it was all cleared.
-window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY || event.key === null) showSavedEntries();
-});
+// Called with the whole list when it first arrives, and after a change on any device.
+function showEntries(list) {
+  entries = list.filter(isValidEntry);
+  hasLoaded = true;
+  render();
+}
+
+// Called if the database stops sending Entries.
+function showSyncStopped(error) {
+  console.error(error);
+  showStorageWarning("Your workouts have stopped updating. Reload the page to try again.");
+}
 
 
 // ===== 5. Adding and deleting exercises =====
 
-// Saves a new exercise and redraws the list. Returns false if it couldn't be saved.
+// Says so if the database refuses a change. The list has already gone back to how it was.
+// Ignored if that Account has since signed out.
+async function reportIfRefused(change, message) {
+  const sync = accountSync;
+  try {
+    await change;
+  } catch (error) {
+    console.error(error);
+    if (accountSync === sync) statusMessage.textContent = message;
+  }
+}
+
+// Adds an exercise to the Account.
 function addEntry(entry) {
-  const saved = updateEntries((list) => [...list, { id: crypto.randomUUID(), loggedAt: Date.now(), ...entry }]);
-  render();
-  return saved;
+  reportIfRefused(accountSync.add(entry), `Couldn't save, so this was not added: ${describeEntry(entry)}`);
 }
 
 // Deletes one exercise, unless it belongs to a locked past week.
 function deleteEntry(id) {
   checkForNewDay(); // run first, so its message can't replace the one set below
   const entry = entries.find((item) => item.id === id);
+  if (!entry) return; // already gone, such as deleted on another device
   if (!isInCurrentWeek(entry.date)) {
     statusMessage.textContent = "Past weeks are locked, so this exercise can't be deleted.";
     return;
   }
-  const saved = updateEntries((list) => list.filter((item) => item.id !== id));
-  statusMessage.textContent = saved
-    ? `Deleted: ${describeEntry(entry)}`
-    : "Couldn't save the change, so this exercise was not deleted.";
-  render();
+  lastDeletedId = id;
+  statusMessage.textContent = `Deleted: ${describeEntry(entry)}`;
+  reportIfRefused(accountSync.remove(id), `Couldn't save the change, so this was not deleted: ${describeEntry(entry)}`);
 }
 
 // Redrawing the list removes the focused button, so keyboard users would lose their place.
-// Goes back to the same exercise. If it was deleted, moves to the next one, the last one,
-// or the form if the list is empty.
+// Goes back to the same exercise. If it was deleted here, moves to the next one, the last one,
+// or the form if the list is empty. If another device deleted it, moves to the list's heading,
+// so pressing Enter can't delete a different exercise by surprise.
 function restoreListFocus(id, index) {
   const buttons = [...entryList.querySelectorAll("button")];
   const same = buttons.find((button) => button.dataset.id === id);
   if (same) {
     same.focus({ preventScroll: true });
+  } else if (id !== lastDeletedId) {
+    listHeading.focus({ preventScroll: true });
   } else {
     (buttons[index] ?? buttons[buttons.length - 1] ?? form.elements.exercise).focus();
   }
@@ -324,6 +320,7 @@ function renderEntryList() {
   const focusedId = oldButtons[focusedIndex]?.dataset.id;
 
   emptyMessage.hidden = visible.length > 0;
+  emptyMessage.textContent = hasLoaded ? "No exercises logged this week." : "Loading your exercises…";
   entryList.replaceChildren(...visible.map((entry) => {
     const item = document.createElement("li");
     const text = document.createElement("div");
@@ -552,12 +549,18 @@ function readForm() {
   };
 }
 
-// Clears everything except the date, ready for the next exercise.
-function clearForm() {
+// Clears everything except the date, including any error left on a field.
+function clearFields() {
   for (const name of ["exercise", "sets", "target", "reps", "weight"]) {
     form.elements[name].value = "";
+    form.elements[name].setCustomValidity("");
   }
   hideSuggestions();
+}
+
+// Gets the form ready for the next exercise.
+function clearForm() {
+  clearFields();
   form.elements.exercise.focus();
 }
 
@@ -574,11 +577,8 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const entry = readForm();
 
-  if (!addEntry(entry)) {
-    statusMessage.textContent = "Couldn't save this exercise, so it was not added. Your details are still in the form.";
-    return;
-  }
   statusMessage.textContent = `Added: ${describeEntry(entry)}`;
+  addEntry(entry);
   clearForm();
   startCooldown();
 });
@@ -636,7 +636,6 @@ window.addEventListener("storage", (event) => {
 
 // ===== 13. Backup =====
 
-const backupFile = document.querySelector("#backup-file");
 const backupStatus = document.querySelector("#backup-status");
 const backupCount = document.querySelector("#backup-count");
 
@@ -656,7 +655,7 @@ function describeSaved(list) {
 // Updates the saved count, and grays out Download Backup when the log is empty. The button
 // can still be clicked, so it can say why.
 function updateBackupSection() {
-  backupCount.textContent = describeSaved(entries);
+  backupCount.textContent = hasLoaded ? describeSaved(entries) : "";
   const isEmpty = String(entries.length === 0);
   if (downloadButton.getAttribute("aria-disabled") === isEmpty) return;
   downloadButton.setAttribute("aria-disabled", isEmpty);
@@ -665,100 +664,37 @@ function updateBackupSection() {
 
 // Downloads every saved exercise, including past weeks, as one file.
 function downloadBackup() {
-  let list;
-  try {
-    list = loadEntries();
-  } catch (error) {
-    console.error(error);
-    backupStatus.textContent = "Your saved workouts couldn't be read, so no backup was made.";
-    return;
-  }
-  if (list.length === 0) {
-    backupStatus.textContent = "A backup cannot be made with empty entries.";
+  if (entries.length === 0) {
+    backupStatus.textContent = hasLoaded
+      ? "A backup cannot be made with empty entries."
+      : "Your workouts are still loading. Try again in a moment.";
     return;
   }
 
   // A web page saves a file by clicking a temporary download link.
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(list, null, 2)], { type: "application/json" }));
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" }));
   link.download = `workout-log-backup-${formatDate(new Date())}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000); // frees the memory once it's saved
-  backupStatus.textContent = `Download started with ${countExercises(list.length)}.`;
-}
-
-// Returns the exercises in a backup file's text, or null if any part isn't valid.
-function readBackup(text) {
-  try {
-    const list = JSON.parse(text);
-    return Array.isArray(list) && list.every(isValidEntry) ? list : null;
-  } catch {
-    return null; // not JSON
-  }
-}
-
-// Adds the exercises from a backup. Nothing already saved is changed or removed, and
-// exercises that are already here (same id) are skipped.
-async function loadBackup(file) {
-  let list = null;
-  try {
-    list = readBackup(await file.text());
-  } catch (error) {
-    console.error(error); // the file couldn't be opened
-  }
-  if (list === null) {
-    backupStatus.textContent = "That file isn't a valid workout backup. Nothing was changed.";
-    return;
-  }
-
-  const added = [];
-  const saved = updateEntries((current) => {
-    const ids = new Set(current.map((entry) => entry.id));
-    for (const entry of list) {
-      if (ids.has(entry.id)) continue;
-      ids.add(entry.id);
-      added.push(entry);
-    }
-    return [...current, ...added];
-  });
-  render();
-
-  if (!saved) {
-    backupStatus.textContent = "Couldn't save the backup in this browser. Nothing was changed.";
-    return;
-  }
-  const otherWeeks = added.filter((entry) => !isInCurrentWeek(entry.date)).length;
-  const skipped = list.length - added.length;
-  backupStatus.textContent = `Added ${countExercises(added.length)}.` +
-    (otherWeeks > 0 ? ` ${otherWeeks} from other weeks, saved but not shown.` : "") +
-    (skipped > 0 ? ` Skipped ${skipped} already here.` : "");
+  backupStatus.textContent = `Download started with ${countExercises(entries.length)}.`;
 }
 
 downloadButton.addEventListener("click", downloadBackup);
-document.querySelector("#load-button").addEventListener("click", () => backupFile.click());
-
-// Runs once a file is picked. Clearing the picker lets the same file be picked again.
-backupFile.addEventListener("change", async () => {
-  const file = backupFile.files[0];
-  if (!file) return;
-  await loadBackup(file);
-  backupFile.value = "";
-});
 
 
 // ===== 14. Start the page =====
 
-// Runs once when the page opens: set today's date and show saved exercises.
+// Runs once when the page opens: set today's date and draw the empty log.
 updateDateLimits();
 dateInput.value = formatDate(new Date());
 updateThemeButton();
-showSavedEntries();
+render();
 
 // After the Back button, the browser refills the form without telling this script.
 // Recheck what it filled in and highlight the matching day.
 window.addEventListener("pageshow", () => {
   checkForNewDay();
-  showSavedEntries();
   if (dateInput.value < dateInput.min || dateInput.value > dateInput.max) {
     dateInput.value = formatDate(new Date());
   }

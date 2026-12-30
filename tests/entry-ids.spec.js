@@ -1,21 +1,18 @@
 import { test, expect } from "@playwright/test";
-import { addExercise, deleteButton, downloadBackup, exerciseNames, loadBackup, openApp } from "./helpers.js";
+import { addExercise, deleteButton, downloadBackup, exerciseNames, loadBackup, openApp, openSecondDevice } from "./helpers.js";
 
 const SAME_MOMENT = new Date("2026-12-17T10:05:00-06:00");
 
 test("entries added on two devices at the same moment are both kept", async ({ page, browser }) => {
-  const otherDevice = await browser.newContext();
-  const otherPage = await otherDevice.newPage();
-  for (const [device, name] of [[page, "Squat"], [otherPage, "Lunge"]]) {
-    await openApp(device);
-    await device.clock.setFixedTime(SAME_MOMENT);
-    await addExercise(device, name);
-  }
-  await loadBackup(page, await downloadBackup(otherPage));
+  const otherDevice = await openSecondDevice(browser, await openApp(page));
+  for (const device of [page, otherDevice]) await device.clock.setFixedTime(SAME_MOMENT);
+  await Promise.all([addExercise(page, "Squat"), addExercise(otherDevice, "Lunge")]);
 
-  await expect(page.getByText("Added 1 exercise.")).toBeVisible();
-  await expect(exerciseNames(page)).toHaveCount(2);
-  await otherDevice.close();
+  for (const device of [page, otherDevice]) {
+    await expect(exerciseNames(device)).toHaveCount(2);
+    await expect(exerciseNames(device).filter({ hasText: "Squat" })).toHaveCount(1);
+    await expect(exerciseNames(device).filter({ hasText: "Lunge" })).toHaveCount(1);
+  }
 });
 
 // Entries as version 1.0 saved them: the ID is the time they were logged, and nothing else says when.
@@ -36,7 +33,8 @@ test("a new entry is saved with a random ID and the time it was logged", async (
   expect(entry.loggedAt).toBe(SAME_MOMENT.getTime());
 });
 
-test("version 1.0 entries keep their order and data next to new ones", async ({ page }) => {
+// Paused until #10 copies version 1.0 entries into an Account.
+test.skip("version 1.0 entries keep their order and data next to new ones", async ({ page }) => {
   await openApp(page, OLD_ENTRIES);
   await expect(exerciseNames(page)).toHaveText(["Old Second", "Old First"]);
 
@@ -47,7 +45,7 @@ test("version 1.0 entries keep their order and data next to new ones", async ({ 
   expect((await downloadBackup(page)).slice(0, 3)).toEqual(OLD_ENTRIES);
 });
 
-test("a version 1.0 entry can be deleted", async ({ page }) => {
+test.skip("a version 1.0 entry can be deleted", async ({ page }) => {
   await openApp(page, OLD_ENTRIES);
   await deleteButton(page, "Old First").click();
   await page.reload();
@@ -55,7 +53,8 @@ test("a version 1.0 entry can be deleted", async ({ page }) => {
   await expect(exerciseNames(page)).toHaveText(["Old Second"]);
 });
 
-test("a version 1.0 backup loads in order, and loading it again adds nothing", async ({ page }) => {
+// Paused until #9 brings back Load Backup.
+test.skip("a version 1.0 backup loads in order, and loading it again adds nothing", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
   await loadBackup(page, OLD_ENTRIES);
@@ -67,7 +66,7 @@ test("a version 1.0 backup loads in order, and loading it again adds nothing", a
   await expect(exerciseNames(page)).toHaveCount(3);
 });
 
-test("a new backup loads again without duplicates", async ({ page }) => {
+test.skip("a new backup loads again without duplicates", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
   await loadBackup(page, await downloadBackup(page));
@@ -76,7 +75,7 @@ test("a new backup loads again without duplicates", async ({ page }) => {
   await expect(exerciseNames(page)).toHaveCount(1);
 });
 
-test("a backup with a random ID but no log time is refused", async ({ page }) => {
+test.skip("a backup with a random ID but no log time is refused", async ({ page }) => {
   await openApp(page);
   await loadBackup(page, [{ ...OLD_ENTRIES[0], id: "3f0c8a52-6f0e-4d53-9a43-0f3f4c1f7c11" }]);
 

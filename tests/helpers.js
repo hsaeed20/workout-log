@@ -1,25 +1,38 @@
 import { readFile } from "node:fs/promises";
 
 // Opens the page on Thursday, Dec 17, 2026 at 10 AM and signs in, with any version 1.0 data already saved.
+// Returns the Account's email.
 export async function openApp(page, savedEntries) {
   await page.clock.install({ time: new Date("2026-12-17T10:00:00-06:00") });
   await page.goto("/");
-  await signIn(page);
+  const email = await signIn(page);
   if (savedEntries) {
     await page.evaluate((list) => {
       localStorage.setItem("workout-log-entries", JSON.stringify(list));
     }, savedEntries);
     await page.reload();
   }
+  return email;
+}
+
+// Opens the page in a separate browser session, which stands in for another device, and signs in to
+// the same Account. It closes with the test's browser.
+export async function openSecondDevice(browser, email) {
+  const device = await browser.newContext();
+  const page = await device.newPage();
+  await page.clock.install({ time: new Date("2026-12-17T10:00:00-06:00") });
+  await page.goto("/");
+  await signInAgain(page, email);
+  return page;
 }
 
 // Fills in the form and adds one exercise, then skips the 2 second pause.
-export async function addExercise(page, name, { date } = {}) {
+export async function addExercise(page, name, { date, weight = "135" } = {}) {
   if (date) await page.getByLabel("Date").fill(date);
   await page.getByRole("combobox", { name: "Exercise" }).fill(name);
   await page.getByLabel("Sets").fill("3");
   await page.getByLabel("Reps You Did").fill("8");
-  await page.getByLabel("Weight").fill("135");
+  await page.getByLabel("Weight").fill(weight);
   await page.getByRole("button", { name: "Add Exercise" }).click();
   await page.clock.fastForward(2000);
 }
@@ -65,6 +78,14 @@ export async function signIn(page) {
   await finishSignIn(popup, email);
   await page.getByText(`Signed in as ${email}`).waitFor();
   return email;
+}
+
+// Signs in as a fake Google user that already exists.
+export async function signInAgain(page, email) {
+  const popup = await openPopup(page);
+  await popup.waitForLoadState();
+  await popup.locator(".js-reuse-account", { hasText: email }).click();
+  await page.getByText(`Signed in as ${email}`).waitFor();
 }
 
 // Clicks the Google button and returns the popup it opens.

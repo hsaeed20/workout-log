@@ -1,15 +1,18 @@
-// Decides which screen to show: the signed-out one, or the log.
+// Decides which screen to show: the signed-out one, or the log. Starts and stops syncing to match.
+
+import { startSync } from "./sync.js";
 
 // A fixed version of the Firebase library, so an update can't change the app by surprise.
 const FIREBASE_URL = "https://www.gstatic.com/firebasejs/13.5.1";
 
-// The pretend Google sign-in on this computer. The real project isn't set up yet.
+// The pretend Google sign-in and database on this computer. The real project isn't set up yet.
 const FIREBASE_CONFIG = {
   projectId: "demo-workout-log",
   apiKey: "demo-key",
   authDomain: "demo-workout-log.firebaseapp.com",
 };
 const EMULATOR_URL = "http://127.0.0.1:9099";
+const DATABASE_EMULATOR = ["127.0.0.1", 8080];
 
 // What to say when signing in fails, by Firebase's error code.
 const NO_CONNECTION = "Signing in needs a connection. Check yours, then try again.";
@@ -35,16 +38,26 @@ const signedInAs = document.querySelector("#signed-in-as");
 // Firebase once it has loaded, or the attempt in progress.
 let firebaseLoading = null;
 
-// Downloads Firebase, connects it to the emulator, and shows the right screen now and after
+// The signed-in Account's connection to its Entries, from startSync().
+let sync = null;
+
+// Downloads Firebase, connects it to the emulators, and shows the right screen now and after
 // every sign-in or sign-out.
 async function loadFirebase() {
-  const [{ initializeApp }, authLibrary] = await Promise.all([
+  const [{ initializeApp }, authLibrary, firestore] = await Promise.all([
     import(`${FIREBASE_URL}/firebase-app.js`),
     import(`${FIREBASE_URL}/firebase-auth.js`),
+    import(`${FIREBASE_URL}/firebase-firestore.js`),
   ]);
-  const auth = authLibrary.getAuth(initializeApp(FIREBASE_CONFIG));
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = authLibrary.getAuth(app);
+  const database = firestore.getFirestore(app);
   authLibrary.connectAuthEmulator(auth, EMULATOR_URL, { disableWarnings: true });
-  authLibrary.onAuthStateChanged(auth, showScreen);
+  firestore.connectFirestoreEmulator(database, ...DATABASE_EMULATOR);
+  authLibrary.onAuthStateChanged(auth, (user) => {
+    switchAccount(user, { database, firestore });
+    showScreen(user);
+  });
   await auth.authStateReady(); // waits until it knows whether someone is signed in
   return { auth, ...authLibrary };
 }
@@ -75,6 +88,18 @@ async function start() {
   } finally {
     clearTimeout(slowTimer);
   }
+}
+
+// Stops syncing the last Account and starts the new one, if any. The functions it calls to
+// change the page are in script.js.
+function switchAccount(user, databaseTools) {
+  // On the first sign-in there is nothing to clear, and the Back button may have refilled the form.
+  if (sync || user === null) closeLog();
+  sync?.stop();
+  sync = null;
+  if (user === null) return;
+  sync = startSync(databaseTools, user.uid, { onEntries: showEntries, onStopped: showSyncStopped });
+  openLog(sync);
 }
 
 // Shows the log to a signed-in user, or the signed-out screen to anyone else. If that replaces

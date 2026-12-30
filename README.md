@@ -2,18 +2,19 @@
 
 A simple web page for logging strength workouts and tracking weekly progress toward a goal of 5 training days.
 
-Built with plain HTML, CSS and JavaScript, with Google sign-in through Firebase. There is no build step and no server of our own.
+Built with plain HTML, CSS and JavaScript, with Firebase for Google sign-in and storing workouts. There is no build step and no server of our own.
 
-**In progress:** this version adds Google sign-in, and so far it only works on your own computer with fake users. The live site still runs version 1.0, which has no sign-in.
+**In progress:** this version adds Google sign-in and syncing between devices. So far it only works on your own computer, with fake users and a pretend database. The live site still runs version 1.0, which has neither.
 
 ## Features
 
 - Sign in with Google to open your log, and sign out when you're done
+- See the same workouts on every device you sign in on, updated live
 - Log an exercise with its date, sets, reps, weight in pounds and an optional target rep range
 - See whether your reps were below, within or above the target
 - Track the days trained this week, Monday to Sunday, and click a day to log for it
 - Get suggestions from 40 common exercises while typing, or enter your own
-- Download a backup of your workouts and load it again later
+- Download a backup of your workouts (loading one is being rebuilt to work with accounts)
 - Switch between light and dark themes
 
 ## Run it
@@ -22,12 +23,12 @@ The live version is at https://workout-log-mvsd.netlify.app. Every push to `main
 
 To run it on your computer instead:
 
-1. Download or clone this repo. You need [Node.js](https://nodejs.org) 22 or newer.
+1. Download or clone this repo. You need [Node.js](https://nodejs.org) 22 or newer, and [Java](https://adoptium.net) (JDK) 25 or newer for the pretend database.
 2. Run `npm install` once.
 3. Run `npm start`, then open http://localhost:4173.
 4. Click **Sign in with Google**, then **Add new account**, and make up a user. No real Google account is used.
 
-Press Control-C to stop it. The fake users are erased, so you'll need to sign in again next time. You need an internet connection, because the Firebase library loads from Google.
+Press Control-C to stop it. The fake users and their workouts are erased, so you'll start fresh next time. You need an internet connection, because the Firebase library loads from Google.
 
 Opening `site/index.html` directly no longer works, because browsers block sign-in code in pages opened as files.
 
@@ -35,7 +36,7 @@ It has been tested in Brave. Other browsers haven't been tested yet.
 
 ## Run the tests
 
-The tests use the real page in a browser and never touch your own workouts. They sign in as fake users through the Firebase emulator, a pretend version of Google sign-in that runs on your computer.
+The tests use the real page in a browser and never touch your own workouts. They use the Firebase emulators, pretend versions of Google sign-in and the database that run on your computer. The access rules, which keep each account private, are tested by calling the database directly.
 
 1. Run `npm install` once.
 2. Stop `npm start` if it's running, because the tests start their own copy.
@@ -45,9 +46,11 @@ The tools `npm install` adds are only for running and testing on your computer. 
 
 ## Where workouts are saved
 
-Workouts are saved only in the browser you use, through `localStorage`. They are never uploaded, and they don't sync between browsers or devices. For now, everyone who signs in on the same browser sees the same workouts.
+Workouts are saved to your account in Firestore, Firebase's database, and appear on every device where you're signed in. The access rules in `firestore.rules` let only you reach them. For now, that database is the pretend one on your computer.
 
-Clearing your browser's site data erases them, so use **Download Backup** regularly. **Load Backup** adds any missing exercises and never replaces the ones you already have.
+Changes need a connection. If you close or reload the page before a change has synced, that change is lost. Logging without a signal is being built next.
+
+Workouts saved in a browser by version 1.0 stay there unchanged, but aren't shown. Copying them into an account is still to come.
 
 ## Good to know
 
@@ -64,9 +67,11 @@ The weekly goal, rest days and suggested exercises are at the top of `site/scrip
 | `site/index.html` | The page: sign-in, form, progress, list and backup buttons |
 | `site/styles.css` | Layout, and the light and dark colors |
 | `site/auth.js` | Signing in and out, and choosing which screen to show |
-| `site/script.js` | Saving, calculations and drawing the page, in labeled sections |
+| `site/sync.js` | Saving to the account, and listening for changes from any device |
+| `site/script.js` | The form, calculations and drawing the page, in labeled sections |
+| `firestore.rules` | Who can read, add and delete workouts in the database |
 | `tests/` | Automated tests, and the local server they use |
-| `firebase.json` | Settings for the sign-in emulator |
+| `firebase.json` | Settings for the emulators and access rules |
 | `netlify.toml` | Tells Netlify to publish only the `site` folder |
 | `TESTING.md` | Checklist for testing the page by hand |
 
@@ -75,4 +80,3 @@ The weekly goal, rest days and suggested exercises are at the top of `site/scrip
 - Viewing past weeks
 - Progress for each exercise
 - Editing entries
-- Syncing between devices

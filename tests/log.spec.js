@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addExercise, deleteButton, exerciseNames, openApp } from "./helpers.js";
+import { addExercise, deleteButton, exerciseNames, openApp, openSecondDevice } from "./helpers.js";
 
 test("an added entry appears in the list, and the form clears but keeps the date", async ({ page }) => {
   await openApp(page);
@@ -26,21 +26,23 @@ test("deleting the only entry shows the empty message", async ({ page }) => {
   await expect(page.getByText("No exercises logged this week.")).toBeVisible();
 });
 
-test("added and deleted entries stay that way after a reload", async ({ page }) => {
-  await openApp(page);
+test("added and deleted entries stay that way after a reload", async ({ page, browser }) => {
+  const email = await openApp(page);
   await addExercise(page, "Squat");
   await addExercise(page, "Lunge");
   await deleteButton(page, "Squat").click();
+  await expect(exerciseNames(await openSecondDevice(browser, email))).toHaveText(["Lunge"]); // it has synced
   await page.reload();
 
   await expect(exerciseNames(page)).toHaveText(["Lunge"]);
 });
 
-test("entries are listed newest day first, then newest logged first", async ({ page }) => {
-  await openApp(page);
+test("entries are listed newest day first, then newest logged first", async ({ page, browser }) => {
+  const email = await openApp(page);
   await addExercise(page, "Squat");
   await addExercise(page, "Lunge");
   await addExercise(page, "Dip", { date: "2026-12-14" });
+  await expect(exerciseNames(await openSecondDevice(browser, email))).toHaveCount(3); // it has synced
   await page.reload();
 
   await expect(exerciseNames(page)).toHaveText(["Lunge", "Squat", "Dip"]);
