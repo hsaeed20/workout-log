@@ -11,6 +11,10 @@ export default defineConfig({
     baseURL: "http://localhost:4173",
     timezoneId: "America/Chicago",
     locale: "en-US",
+    // Blocks the real Firebase project, so no test can reach real workouts.
+    launchOptions: {
+      args: ["--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.firebaseapp.com ~NOTFOUND"],
+    },
   },
   webServer: {
     command: "npm start",

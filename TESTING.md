@@ -107,6 +107,12 @@ user from the list, so both open the same account.
 - [ ] 53. Block pop-ups for the site and click the button → a message says to allow them
 - [ ] 54. Turn on VoiceOver (Command-F5), sign in and out using only the keyboard → "Signed in as" and "You're signed out" are read aloud
 
+## The real project
+Before a release, stop `npm start`, run `npm run start:real` and use your real Google account.
+Workouts added here are kept, so delete the test ones afterward.
+- [ ] 55. Sign in → "Signed in as" and your email show
+- [ ] 56. Sign in with the same account in a second browser, add an entry in one → it appears in the other without a refresh; delete it → it disappears from both
+
 ## Known issues
 - Typing `1.` for reps is saved as 1 (harmless)
 - Closing or reloading the page before a change has synced loses that change, until #6

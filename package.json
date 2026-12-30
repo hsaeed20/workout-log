@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "firebase emulators:exec --only auth,firestore --project demo-workout-log \"node tests/server.js\"",
+    "start:real": "node tests/server.js --real",
     "pretest": "playwright install chromium",
     "test": "playwright test"
   },

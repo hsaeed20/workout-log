@@ -4,7 +4,7 @@ A simple web page for logging strength workouts and tracking weekly progress tow
 
 Built with plain HTML, CSS and JavaScript, with Firebase for Google sign-in and storing workouts. There is no build step and no server of our own.
 
-**In progress:** this version adds Google sign-in and syncing between devices. So far it only works on your own computer, with fake users and a pretend database. The live site still runs version 1.0, which has neither.
+**In progress:** this version adds Google sign-in and syncing between devices. So far it only runs on your own computer, with either a pretend database or the real one. The live site still runs version 1.0, which has neither feature.
 
 ## Features
 
@@ -34,19 +34,27 @@ Opening `site/index.html` directly no longer works, because browsers block sign-
 
 It has been tested in Brave. Other browsers haven't been tested yet.
 
+### Use the real project
+
+`npm run start:real` opens the same page with the real Firebase project, so you sign in with a real Google account. **Workouts you add are kept** until you delete them. It doesn't need Java. Stop `npm start` first, because both use the same address.
+
+The settings in `site/firebase-config.js` are public, not secret, because every visitor's browser needs them. The access rules protect the data. Never commit a service account key, which skips those rules.
+
+After changing `firestore.rules`, run the tests, then paste the file into the Firebase console under **Firestore Database** > **Rules** and click **Publish**. Nothing publishes it automatically.
+
 ## Run the tests
 
-The tests use the real page in a browser and never touch your own workouts. They use the Firebase emulators, pretend versions of Google sign-in and the database that run on your computer. The access rules, which keep each account private, are tested by calling the database directly.
+The tests use the real page in a browser and never touch your own workouts. They use the Firebase emulators, pretend versions of Google sign-in and the database that run on your computer. The access rules, which keep each account private, are tested by calling the database directly. The test browser is blocked from the real project.
 
 1. Run `npm install` once.
-2. Stop `npm start` if it's running, because the tests start their own copy.
+2. Stop `npm start` or `npm run start:real` if it's running, because the tests start their own copy.
 3. Run `npm test`. It downloads a test browser the first time, then runs every test.
 
 The tools `npm install` adds are only for running and testing on your computer. Only the `site` folder goes live.
 
 ## Where workouts are saved
 
-Workouts are saved to your account in Firestore, Firebase's database, and appear on every device where you're signed in. The access rules in `firestore.rules` let only you reach them. For now, that database is the pretend one on your computer.
+Workouts are saved to your account in Firestore, Firebase's database, and appear on every device where you're signed in. The access rules in `firestore.rules` let only you reach them. With `npm start`, that database is a pretend one on your computer.
 
 Changes need a connection. If you close or reload the page before a change has synced, that change is lost. Logging without a signal is being built next.
 
@@ -67,6 +75,7 @@ The weekly goal, rest days and suggested exercises are at the top of `site/scrip
 | `site/index.html` | The page: sign-in, form, progress, list and backup buttons |
 | `site/styles.css` | Layout, and the light and dark colors |
 | `site/auth.js` | Signing in and out, and choosing which screen to show |
+| `site/firebase-config.js` | Which Firebase project the app uses |
 | `site/sync.js` | Saving to the account, and listening for changes from any device |
 | `site/script.js` | The form, calculations and drawing the page, in labeled sections |
 | `firestore.rules` | Who can read, add and delete workouts in the database |

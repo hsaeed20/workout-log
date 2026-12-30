@@ -1,18 +1,10 @@
 // Decides which screen to show: the signed-out one, or the log. Starts and stops syncing to match.
 
+import { EMULATORS, FIREBASE_CONFIG } from "./firebase-config.js";
 import { startSync } from "./sync.js";
 
 // A fixed version of the Firebase library, so an update can't change the app by surprise.
 const FIREBASE_URL = "https://www.gstatic.com/firebasejs/13.5.1";
-
-// The pretend Google sign-in and database on this computer. The real project isn't set up yet.
-const FIREBASE_CONFIG = {
-  projectId: "demo-workout-log",
-  apiKey: "demo-key",
-  authDomain: "demo-workout-log.firebaseapp.com",
-};
-const EMULATOR_URL = "http://127.0.0.1:9099";
-const DATABASE_EMULATOR = ["127.0.0.1", 8080];
 
 // What to say when signing in fails, by Firebase's error code.
 const NO_CONNECTION = "Signing in needs a connection. Check yours, then try again.";
@@ -41,8 +33,8 @@ let firebaseLoading = null;
 // The signed-in Account's connection to its Entries, from startSync().
 let sync = null;
 
-// Downloads Firebase, connects it to the emulators, and shows the right screen now and after
-// every sign-in or sign-out.
+// Downloads Firebase, connects it to the project (or the emulators), and shows the right screen
+// now and after every sign-in or sign-out.
 async function loadFirebase() {
   const [{ initializeApp }, authLibrary, firestore] = await Promise.all([
     import(`${FIREBASE_URL}/firebase-app.js`),
@@ -52,8 +44,10 @@ async function loadFirebase() {
   const app = initializeApp(FIREBASE_CONFIG);
   const auth = authLibrary.getAuth(app);
   const database = firestore.getFirestore(app);
-  authLibrary.connectAuthEmulator(auth, EMULATOR_URL, { disableWarnings: true });
-  firestore.connectFirestoreEmulator(database, ...DATABASE_EMULATOR);
+  if (EMULATORS) {
+    authLibrary.connectAuthEmulator(auth, EMULATORS.auth, { disableWarnings: true });
+    firestore.connectFirestoreEmulator(database, ...EMULATORS.database);
+  }
   authLibrary.onAuthStateChanged(auth, (user) => {
     switchAccount(user, { database, firestore });
     showScreen(user);
