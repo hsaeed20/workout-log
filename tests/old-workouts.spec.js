@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addExercise, deleteButton, exerciseNames, signIn } from "./helpers.js";
+import { addExercise, deleteButton, exerciseNames, openPage, signIn } from "./helpers.js";
 
 // What version 1.0 could have left in the browser. The spacing is odd on purpose, so even
 // saving the same workouts again would be noticed.
@@ -14,8 +14,7 @@ for (const [kind, text] of [
 ]) {
   test(`${kind} workouts saved by version 1.0 are left untouched`, async ({ page }) => {
     const readStorage = () => page.evaluate(() => ({ ...localStorage }));
-    await page.clock.install({ time: new Date("2026-12-17T10:00:00-06:00") });
-    await page.goto("/");
+    await openPage(page);
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, text]);
     await page.reload();
 

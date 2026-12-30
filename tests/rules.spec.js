@@ -78,7 +78,7 @@ test("an Entry can't be updated, even by its own Account", async () => {
 test("an Entry in a Locked week can be added and deleted", async () => {
   const { id, db } = openAccount();
 
-  await assertSucceeds(setDoc(entryOf(db, id), { ...ENTRY, date: "2020-01-31" }));
+  await assertSucceeds(setDoc(entryOf(db, id), { ...ENTRY, date: "2020-02-29" }));
   await assertSucceeds(deleteDoc(entryOf(db, id)));
 });
 
@@ -94,7 +94,7 @@ test("the form's limits aren't checked, so Entries stay valid if a limit changes
 test("a badly shaped Entry is refused", async () => {
   const { id, db } = openAccount();
   const changes = [
-    { date: "Dec 17, 2026" }, { date: "2026-13-01" }, { date: "2026-12-32" }, { date: 20261217 },
+    { date: "Dec 17, 2026" }, { date: "2026-13-01" }, { date: "2026-12-32" }, { date: "2026-02-31" }, { date: 20261217 },
     { exercise: "" }, { exercise: 5 },
     { sets: -1 }, { sets: 2.5 }, { sets: "3" }, { reps: -1 }, { reps: 2.5 }, { reps: "8" },
     { weight: -5 }, { weight: 132.5 }, { weight: "135" },

@@ -14,12 +14,18 @@ service cloud.firestore {
       return value is int && value >= 0;
     }
 
+    // True for a date like "2026-12-17" that is on the calendar, so not February 31.
+    function isRealDate(text) {
+      return text is string
+        && text.matches("[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+        && timestamp.date(int(text[0:4]), int(text[5:7]), int(text[8:10])).day() == int(text[8:10]);
+    }
+
     // Checks an Entry's shape, not the form's limits or its week. An Entry logged offline
     // may arrive after its week is locked. A missing field is refused too.
     function isValidEntry(entry) {
       return entry.keys().hasOnly(["date", "exercise", "sets", "target", "reps", "weight", "loggedAt"])
-        && entry.date is string
-        && entry.date.matches("[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+        && isRealDate(entry.date)
         && entry.exercise is string && entry.exercise != ""
         && isCount(entry.sets) && isCount(entry.reps) && isCount(entry.weight)
         && entry.target is string && entry.target.matches("([0-9]+-[0-9]+)?")

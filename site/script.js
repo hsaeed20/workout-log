@@ -39,7 +39,7 @@ const addButton = form.querySelector("button");
 const entryList = document.querySelector("#entry-list");
 const listHeading = document.querySelector("#list-heading");
 const emptyMessage = document.querySelector("#empty-message");
-const storageWarning = document.querySelector("#storage-warning");
+const syncWarning = document.querySelector("#sync-warning");
 const progressText = document.querySelector("#progress-text");
 const weekStrip = document.querySelector("#week-strip");
 const downloadButton = document.querySelector("#download-button");
@@ -102,7 +102,7 @@ function isInCurrentWeek(dateText) {
 // ===== 4. The Account's Entries =====
 
 // Checks an entry's ID and log time. New entries have a random ID and a log time. Version 1.0 entries
-// have only a number, which is also the time they were logged.
+// have only a number, which is also the time they were logged. Those return with #9 and #10.
 function hasValidIdAndTime(entry) {
   if (typeof entry.id === "string") return entry.id !== "" && Number.isFinite(entry.loggedAt);
   return Number.isFinite(entry.id);
@@ -124,10 +124,10 @@ function isValidEntry(entry) {
     typeof entry.target === "string" && /^(\d+-\d+)?$/.test(entry.target);
 }
 
-// Shows the red warning box about saved data.
-function showStorageWarning(text) {
-  storageWarning.textContent = text;
-  storageWarning.hidden = false;
+// Shows the red warning box about syncing.
+function showSyncWarning(text) {
+  syncWarning.textContent = text;
+  syncWarning.hidden = false;
 }
 
 // Called by auth.js after signing in, with the Account to save to.
@@ -135,31 +135,31 @@ function openLog(sync) {
   accountSync = sync;
 }
 
-// Called by auth.js after signing out. Clears the page, so the next Account starts fresh.
+// Called by auth.js when an Account signs out or is replaced. Clears the page, so the next Account starts fresh.
 function closeLog() {
   accountSync = null;
   entries = [];
   hasLoaded = false;
   statusMessage.textContent = "";
   backupStatus.textContent = "";
-  storageWarning.hidden = true;
+  syncWarning.hidden = true;
   clearFields();
   dateInput.value = formatDate(new Date());
   dateInput.setCustomValidity("");
   render();
 }
 
-// Called with the whole list when it first arrives, and after a change on any device.
-function showEntries(list) {
+// Called with the list after a change on any device, and whether it has fully loaded.
+function showEntries(list, isLoaded) {
   entries = list.filter(isValidEntry);
-  hasLoaded = true;
+  hasLoaded = isLoaded;
   render();
 }
 
 // Called if the database stops sending Entries.
 function showSyncStopped(error) {
   console.error(error);
-  showStorageWarning("Your workouts have stopped updating. Reload the page to try again.");
+  showSyncWarning("Your workouts have stopped updating. Reload the page to try again.");
 }
 
 
@@ -196,10 +196,8 @@ function deleteEntry(id) {
   reportIfRefused(accountSync.remove(id), `Couldn't save the change, so this was not deleted: ${describeEntry(entry)}`);
 }
 
-// Redrawing the list removes the focused button, so keyboard users would lose their place.
-// Goes back to the same exercise. If it was deleted here, moves to the next one, the last one,
-// or the form if the list is empty. If another device deleted it, moves to the list's heading,
-// so pressing Enter can't delete a different exercise by surprise.
+// Redrawing the list removes the focused button, so this puts focus back or on the next Delete button.
+// If another device deleted the exercise, it goes to the heading, so Enter can't delete a different one.
 function restoreListFocus(id, index) {
   const buttons = [...entryList.querySelectorAll("button")];
   const same = buttons.find((button) => button.dataset.id === id);
@@ -248,7 +246,7 @@ function renderProgress() {
   const focusedDate = document.activeElement.dataset.date;
 
   // Can go past the goal, e.g. "6 of 5 days", when a rest day is trained too.
-  progressText.textContent = `${trainedDates.size} of ${WEEKLY_GOAL} days`;
+  progressText.textContent = hasLoaded ? `${trainedDates.size} of ${WEEKLY_GOAL} days` : "Loading…";
 
   weekStrip.replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map((offset) => {
     const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + offset);
@@ -319,7 +317,7 @@ function renderEntryList() {
   const focusedIndex = oldButtons.indexOf(document.activeElement);
   const focusedId = oldButtons[focusedIndex]?.dataset.id;
 
-  emptyMessage.hidden = visible.length > 0;
+  emptyMessage.hidden = hasLoaded && visible.length > 0;
   emptyMessage.textContent = hasLoaded ? "No exercises logged this week." : "Loading your exercises…";
   entryList.replaceChildren(...visible.map((entry) => {
     const item = document.createElement("li");
@@ -652,11 +650,11 @@ function describeSaved(list) {
   return `${countExercises(list.length)} saved${hidden}.`;
 }
 
-// Updates the saved count, and grays out Download Backup when the log is empty. The button
+// Updates the saved count, and grays out Download Backup when the log is empty or loading. The button
 // can still be clicked, so it can say why.
 function updateBackupSection() {
   backupCount.textContent = hasLoaded ? describeSaved(entries) : "";
-  const isEmpty = String(entries.length === 0);
+  const isEmpty = String(!hasLoaded || entries.length === 0);
   if (downloadButton.getAttribute("aria-disabled") === isEmpty) return;
   downloadButton.setAttribute("aria-disabled", isEmpty);
   backupStatus.textContent = ""; // the old message no longer applies
@@ -664,7 +662,7 @@ function updateBackupSection() {
 
 // Downloads every saved exercise, including past weeks, as one file.
 function downloadBackup() {
-  if (entries.length === 0) {
+  if (!hasLoaded || entries.length === 0) {
     backupStatus.textContent = hasLoaded
       ? "A backup cannot be made with empty entries."
       : "Your workouts are still loading. Try again in a moment.";

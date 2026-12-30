@@ -1,10 +1,15 @@
 import { readFile } from "node:fs/promises";
 
-// Opens the page on Thursday, Dec 17, 2026 at 10 AM and signs in, with any version 1.0 data already saved.
-// Returns the Account's email.
-export async function openApp(page, savedEntries) {
+// Opens the page on Thursday, Dec 17, 2026 at 10 AM, signed out.
+export async function openPage(page) {
   await page.clock.install({ time: new Date("2026-12-17T10:00:00-06:00") });
   await page.goto("/");
+}
+
+// Opens the page on that day and signs in, with any version 1.0 data already saved.
+// Returns the Account's email.
+export async function openApp(page, savedEntries) {
+  await openPage(page);
   const email = await signIn(page);
   if (savedEntries) {
     await page.evaluate((list) => {
@@ -20,19 +25,18 @@ export async function openApp(page, savedEntries) {
 export async function openSecondDevice(browser, email) {
   const device = await browser.newContext();
   const page = await device.newPage();
-  await page.clock.install({ time: new Date("2026-12-17T10:00:00-06:00") });
-  await page.goto("/");
+  await openPage(page);
   await signInAgain(page, email);
   return page;
 }
 
 // Fills in the form and adds one exercise, then skips the 2 second pause.
-export async function addExercise(page, name, { date, weight = "135" } = {}) {
+export async function addExercise(page, name, { date, sets = "3", reps = "8", weight = "135" } = {}) {
   if (date) await page.getByLabel("Date").fill(date);
   await page.getByRole("combobox", { name: "Exercise" }).fill(name);
-  await page.getByLabel("Sets").fill("3");
-  await page.getByLabel("Reps You Did").fill("8");
-  await page.getByLabel("Weight").fill(weight);
+  await page.getByLabel("Sets").fill(sets);
+  await page.getByLabel("Reps You Did").fill(reps);
+  await page.getByRole("spinbutton", { name: "Weight" }).fill(weight);
   await page.getByRole("button", { name: "Add Exercise" }).click();
   await page.clock.fastForward(2000);
 }

@@ -41,7 +41,7 @@ test.skip("version 1.0 entries keep their order and data next to new ones", asyn
   await addExercise(page, "Squat");
   await page.reload();
   await expect(exerciseNames(page)).toHaveText(["Squat", "Old Second", "Old First"]);
-  await expect(page.locator("#storage-warning")).toBeHidden();
+  await expect(page.locator("#sync-warning")).toBeHidden();
   expect((await downloadBackup(page)).slice(0, 3)).toEqual(OLD_ENTRIES);
 });
 

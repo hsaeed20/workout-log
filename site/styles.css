@@ -333,7 +333,7 @@ select {
   white-space: nowrap; /* moves to the next line as a whole instead of splitting */
 }
 
-/* Backup: two equal buttons below the list */
+/* Backup: below the list */
 #backup {
   margin-top: 32px;
   border-top: 1px solid var(--border);
@@ -365,8 +365,8 @@ select {
   cursor: not-allowed;
 }
 
-/* Red box for problems with saved data */
-#storage-warning {
+/* Red box for problems with syncing */
+#sync-warning {
   padding: 12px;
   border: 1px solid var(--warning);
   background: var(--warning-surface);

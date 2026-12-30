@@ -65,3 +65,21 @@ test("weekly progress counts days, not entries", async ({ page }) => {
   await expect(page.getByText("1 of 5 days")).toBeVisible();
   await expect(monday).not.toContainText("Done");
 });
+
+test("the form's limits block what they should, and allow the highest and lowest values", async ({ page }) => {
+  await openApp(page);
+  for (const [name, values] of [
+    ["Pull-up", {}], ["123", {}],
+    ["Squat", { sets: "0" }], ["Squat", { sets: "7" }], ["Squat", { sets: "" }],
+    ["Squat", { reps: "0" }], ["Squat", { reps: "21" }], ["Squat", { reps: "02" }],
+    ["Squat", { weight: "-5" }], ["Squat", { weight: "132.5" }], ["Squat", { weight: "1501" }],
+    ["Squat", { date: "2026-12-13" }], ["Squat", { date: "2026-12-18" }], // last week, and tomorrow
+  ]) {
+    await addExercise(page, name, { date: "2026-12-17", ...values });
+  }
+  // Only these two are listed, so none of the ones above were added.
+  await addExercise(page, "Lowest", { date: "2026-12-14", sets: "1", reps: "1", weight: "0" });
+  await addExercise(page, "Highest", { date: "2026-12-17", sets: "6", reps: "20", weight: "1500" });
+
+  await expect(exerciseNames(page)).toHaveText(["Highest", "Lowest"]);
+});

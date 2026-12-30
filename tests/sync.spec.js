@@ -54,7 +54,7 @@ test("weekly progress updates when Entries arrive and leave", async ({ page, bro
   await expect(otherDevice.getByText("1 of 5 days")).toBeVisible();
 });
 
-test("past weeks sync, but only the current week is shown", async ({ page, browser }) => {
+test("Locked weeks sync, but only the current week is shown", async ({ page, browser }) => {
   const email = await openApp(page);
   await page.clock.setFixedTime(new Date("2026-12-10T10:00:00-06:00")); // the week before
   await addExercise(page, "Squat", { date: "2026-12-10" });
@@ -125,4 +125,29 @@ test("deleting an Entry by keyboard moves focus to the next Delete button", asyn
   await deleteButton(page, "Lunge").press("Enter");
 
   await expect(deleteButton(page, "Squat")).toBeFocused();
+});
+
+test("an Entry added while the log is still loading isn't mistaken for the whole log", async ({ page, browser }) => {
+  const otherDevice = await openSecondDevice(browser, await openApp(page));
+  await addExercise(page, "Squat", { date: "2026-12-14" });
+  await expect(exerciseNames(otherDevice)).toHaveText(["Squat"]); // it has synced
+
+  // Holds back the database's answers, like a very slow connection.
+  const held = [];
+  let isSlow = true;
+  await page.route("**/Listen/**", (route) => (isSlow ? held.push(route) : route.continue()));
+  await page.reload();
+  await addExercise(page, "Lunge");
+  await expect(exerciseNames(page)).toHaveText(["Lunge"]);
+  await expect(page.getByText("Loading your exercises…")).toBeVisible();
+  await expect(page.locator("#progress-text")).toHaveText("Loading…");
+  await page.getByRole("button", { name: "Download Backup" }).press("Enter"); // grayed out, but still says why
+  await expect(page.getByText("Your workouts are still loading. Try again in a moment.")).toBeVisible();
+
+  isSlow = false;
+  for (const route of held) await route.continue();
+  await expect(exerciseNames(page)).toHaveText(["Lunge", "Squat"]);
+  await expect(page.getByText("2 of 5 days")).toBeVisible();
+  await expect(page.getByText("Loading your exercises…")).toBeHidden();
+  await expect(page.getByText("2 exercises saved.")).toBeVisible();
 });
