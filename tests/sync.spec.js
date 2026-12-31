@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import {
-  addExercise, deleteButton, exerciseNames, openApp, openSecondDevice, signIn, signInAgain,
+  addExercise, deleteButton, exerciseNames, openApp, openPage, openSecondDevice, signIn, signInAgain,
 } from "./helpers.js";
 
 test("an added Entry appears on a second signed-in device without a refresh", async ({ page, browser }) => {
@@ -68,6 +68,7 @@ test("Locked weeks sync, but only the current week is shown", async ({ page, bro
 test("an Entry can't be deleted once its week is locked", async ({ page }) => {
   await openApp(page);
   await addExercise(page, "Squat");
+  await expect(exerciseNames(page)).toHaveText(["Squat"]);
   await page.clock.setFixedTime(new Date("2026-12-21T10:00:00-06:00")); // the next Monday
   await deleteButton(page, "Squat").click();
 
@@ -104,8 +105,18 @@ test("an Entry the database refuses shows an error and isn't kept", async ({ pag
   await page.locator("#entry-form").evaluate((form) => { form.noValidate = true; });
   await addExercise(page, "Squat", { weight: "-5" });
 
-  await expect(page.locator("#status")).toHaveText(/^Couldn't save, so this was not added: .*Squat/);
+  await expect(page.getByRole("alert")).toContainText("Not added: Thu, Dec 17: Squat");
+  await expect(page.locator("#status")).toHaveText(""); // no longer says it was added
   await expect(page.getByText("No exercises logged this week.")).toBeVisible();
+
+  // The error stays through later changes, until it's dismissed.
+  await addExercise(page, "Lunge");
+  await expect(page.locator("#sync-status")).toHaveText("Nothing is waiting to sync.");
+  await expect(page.getByRole("alert")).toContainText("Not added: Thu, Dec 17: Squat");
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.getByRole("alert")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "This Week" })).toBeFocused();
+  await expect(page.locator("#sync-status")).toHaveText("Everything is synced.");
 });
 
 test("focus never lands on another Delete button when a different device deletes the Entry", async ({ page, browser }) => {
@@ -127,16 +138,21 @@ test("deleting an Entry by keyboard moves focus to the next Delete button", asyn
   await expect(deleteButton(page, "Squat")).toBeFocused();
 });
 
-test("an Entry added while the log is still loading isn't mistaken for the whole log", async ({ page, browser }) => {
-  const otherDevice = await openSecondDevice(browser, await openApp(page));
-  await addExercise(page, "Squat", { date: "2026-12-14" });
+test("an Entry added while the log is still loading isn't mistaken for the whole log", async ({ page: firstDevice, browser }) => {
+  const email = await openApp(firstDevice);
+  const otherDevice = await openSecondDevice(browser, email);
+  await addExercise(firstDevice, "Squat", { date: "2026-12-14" });
   await expect(exerciseNames(otherDevice)).toHaveText(["Squat"]); // it has synced
+
+  // This device has never opened the Account, so it has nothing saved to show.
+  const page = await (await browser.newContext()).newPage();
+  await openPage(page);
 
   // Holds back the database's answers, like a very slow connection.
   const held = [];
   let isSlow = true;
   await page.route("**/Listen/**", (route) => (isSlow ? held.push(route) : route.continue()));
-  await page.reload();
+  await signInAgain(page, email);
   await addExercise(page, "Lunge");
   await expect(exerciseNames(page)).toHaveText(["Lunge"]);
   await expect(page.getByText("Loading your exercises…")).toBeVisible();

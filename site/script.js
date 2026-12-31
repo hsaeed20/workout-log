@@ -40,6 +40,10 @@ const entryList = document.querySelector("#entry-list");
 const listHeading = document.querySelector("#list-heading");
 const emptyMessage = document.querySelector("#empty-message");
 const syncWarning = document.querySelector("#sync-warning");
+const syncStatus = document.querySelector("#sync-status");
+const refusedBox = document.querySelector("#refused");
+const refusedList = document.querySelector("#refused-list");
+const dismissButton = document.querySelector("#dismiss-button");
 const progressText = document.querySelector("#progress-text");
 const weekStrip = document.querySelector("#week-strip");
 const downloadButton = document.querySelector("#download-button");
@@ -143,6 +147,8 @@ function closeLog() {
   statusMessage.textContent = "";
   backupStatus.textContent = "";
   syncWarning.hidden = true;
+  syncStatus.textContent = "";
+  showRefused([]);
   clearFields();
   dateInput.value = formatDate(new Date());
   dateInput.setCustomValidity("");
@@ -156,6 +162,47 @@ function showEntries(list, isLoaded) {
   render();
 }
 
+// Describes how many changes haven't synced. The connection is "online", "offline" or "connecting".
+// While the refused box shows, it doesn't claim that everything synced.
+function describeSync(count, connection) {
+  if (count === 0) {
+    if (connection === "online") return refusedBox.hidden ? "Everything is synced." : "Nothing is waiting to sync.";
+    return connection === "offline" ? "You're offline. Nothing is waiting to sync." : "Connecting…";
+  }
+  const changes = `${count} ${count === 1 ? "change" : "changes"}`;
+  return connection === "online" ? `Syncing ${changes}…` : `${changes} waiting for a connection.`;
+}
+
+// Called when the number of Unsynced changes or the connection changes. The same text isn't
+// set twice, so a screen reader doesn't repeat it.
+function showSyncStatus(count, connection) {
+  const text = describeSync(count, connection);
+  if (syncStatus.textContent !== text) syncStatus.textContent = text;
+}
+
+// Called with the changes the database refused. An unchanged list isn't redrawn, so a screen reader
+// doesn't repeat it.
+function showRefused(changes) {
+  const lines = changes.map(({ type, entry }) => (
+    `${type === "add" ? "Not added" : "Not deleted"}: ${describeEntry(entry)}`
+  ));
+  const shown = [...refusedList.children].map((item) => item.textContent);
+  if (lines.join("\n") === shown.join("\n")) return;
+
+  refusedBox.hidden = lines.length === 0;
+  refusedList.replaceChildren(...lines.map((line) => {
+    const item = document.createElement("li");
+    item.textContent = line;
+    return item;
+  }));
+}
+
+// Dismissing hides the button, so focus moves to the list heading.
+dismissButton.addEventListener("click", () => {
+  accountSync.dismissRefused();
+  listHeading.focus();
+});
+
 // Called if the database stops sending Entries.
 function showSyncStopped(error) {
   console.error(error);
@@ -165,21 +212,22 @@ function showSyncStopped(error) {
 
 // ===== 5. Adding and deleting exercises =====
 
-// Says so if the database refuses a change. The list has already gone back to how it was.
-// Ignored if that Account has since signed out.
-async function reportIfRefused(change, message) {
-  const sync = accountSync;
+// If a change is refused, removes the message that said it worked. The list has already gone back to
+// how it was, and showRefused() shows the error.
+async function clearIfRefused(change, message) {
   try {
     await change;
   } catch (error) {
     console.error(error);
-    if (accountSync === sync) statusMessage.textContent = message;
+    if (statusMessage.textContent === message) statusMessage.textContent = "";
   }
 }
 
 // Adds an exercise to the Account.
 function addEntry(entry) {
-  reportIfRefused(accountSync.add(entry), `Couldn't save, so this was not added: ${describeEntry(entry)}`);
+  const message = `Added: ${describeEntry(entry)}`;
+  statusMessage.textContent = message;
+  clearIfRefused(accountSync.add(entry), message);
 }
 
 // Deletes one exercise, unless it belongs to a locked past week.
@@ -192,8 +240,9 @@ function deleteEntry(id) {
     return;
   }
   lastDeletedId = id;
-  statusMessage.textContent = `Deleted: ${describeEntry(entry)}`;
-  reportIfRefused(accountSync.remove(id), `Couldn't save the change, so this was not deleted: ${describeEntry(entry)}`);
+  const message = `Deleted: ${describeEntry(entry)}`;
+  statusMessage.textContent = message;
+  clearIfRefused(accountSync.remove(entry), message);
 }
 
 // Redrawing the list removes the focused button, so this puts focus back or on the next Delete button.
@@ -575,7 +624,6 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const entry = readForm();
 
-  statusMessage.textContent = `Added: ${describeEntry(entry)}`;
   addEntry(entry);
   clearForm();
   startCooldown();

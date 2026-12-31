@@ -13,7 +13,7 @@ for (const [kind, text] of [
   ["unreadable", "broken"],
 ]) {
   test(`${kind} workouts saved by version 1.0 are left untouched`, async ({ page }) => {
-    const readStorage = () => page.evaluate(() => ({ ...localStorage }));
+    const readOldWorkouts = () => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
     await openPage(page);
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, text]);
     await page.reload();
@@ -23,11 +23,11 @@ for (const [kind, text] of [
     await expect(exerciseNames(page)).toHaveText(["Squat"]); // the old ones aren't in the Account
     await deleteButton(page, "Squat").click();
     await expect(page.getByText("No exercises logged this week.")).toBeVisible();
-    expect(await readStorage()).toEqual({ [STORAGE_KEY]: text });
+    expect(await readOldWorkouts()).toBe(text);
 
     await page.getByRole("button", { name: "Sign Out" }).click();
     await expect(page.getByText("You're signed out.")).toBeVisible();
     await page.reload();
-    expect(await readStorage()).toEqual({ [STORAGE_KEY]: text });
+    expect(await readOldWorkouts()).toBe(text);
   });
 }

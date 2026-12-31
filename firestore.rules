@@ -32,10 +32,12 @@ service cloud.firestore {
         && entry.loggedAt is int;
     }
 
-    // An Account's Entries. There is no "update" rule, so Entries can't be edited.
+    // An Account's Entries. They can't be edited. The "update" rule only accepts an exact copy, which
+    // the app sends if the connection dropped before it heard that the Entry was saved.
     match /users/{accountId}/entries/{entryId} {
       allow read, delete: if isOwner(accountId);
       allow create: if isOwner(accountId) && isValidEntry(request.resource.data);
+      allow update: if isOwner(accountId) && request.resource.data == resource.data;
     }
   }
 }

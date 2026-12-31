@@ -10,6 +10,7 @@ const FILES = {
   "/script.js": ["../site/script.js", "text/javascript"],
   "/auth.js": ["../site/auth.js", "text/javascript"],
   "/sync.js": ["../site/sync.js", "text/javascript"],
+  "/waiting.js": ["../site/waiting.js", "text/javascript"],
   "/firebase-config.js": [useReal ? "../site/firebase-config.js" : "emulator-config.js", "text/javascript"],
   "/styles.css": ["../site/styles.css", "text/css"],
 };

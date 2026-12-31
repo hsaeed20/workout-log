@@ -75,6 +75,30 @@ test("an Entry can't be updated, even by its own Account", async () => {
   await assertFails(setDoc(entryOf(db, id), { ...ENTRY, reps: 9 }));
 });
 
+test("an identical Entry can be sent again, but only by its own Account", async () => {
+  const { id, db } = openAccount();
+  await setDoc(entryOf(db, id), ENTRY);
+
+  await assertSucceeds(setDoc(entryOf(db, id), ENTRY));
+  await assertFails(setDoc(entryOf(openAccount().db, id), ENTRY));
+  await assertFails(setDoc(entryOf(database.unauthenticatedContext().firestore(), id), ENTRY));
+});
+
+test("sending an Entry again with any field changed, added or missing is refused", async () => {
+  const { id, db } = openAccount();
+  await setDoc(entryOf(db, id), ENTRY);
+
+  const changes = {
+    date: "2026-12-16", exercise: "Lunge", sets: 4, target: "8-12", reps: 9, weight: 140,
+    loggedAt: ENTRY.loggedAt + 1, note: "an extra field",
+  };
+  for (const [field, value] of Object.entries(changes)) {
+    await test.step(`with a different ${field}`, () => assertFails(setDoc(entryOf(db, id), { ...ENTRY, [field]: value })));
+  }
+  const { target: _, ...rest } = ENTRY;
+  await assertFails(setDoc(entryOf(db, id), rest));
+});
+
 test("an Entry in a Locked week can be added and deleted", async () => {
   const { id, db } = openAccount();
 

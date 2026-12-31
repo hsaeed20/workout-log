@@ -43,7 +43,10 @@ async function loadFirebase() {
   ]);
   const app = initializeApp(FIREBASE_CONFIG);
   const auth = authLibrary.getAuth(app);
-  const database = firestore.getFirestore(app);
+  // Keeps Entries and Unsynced changes on this device, shared by every open tab.
+  const database = firestore.initializeFirestore(app, {
+    localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }),
+  });
   if (EMULATORS) {
     authLibrary.connectAuthEmulator(auth, EMULATORS.auth, { disableWarnings: true });
     firestore.connectFirestoreEmulator(database, ...EMULATORS.database);
@@ -92,7 +95,9 @@ function switchAccount(user, databaseTools) {
   sync?.stop();
   sync = null;
   if (user === null) return;
-  sync = startSync(databaseTools, user.uid, { onEntries: showEntries, onStopped: showSyncStopped });
+  sync = startSync(databaseTools, user.uid, {
+    onEntries: showEntries, onStatus: showSyncStatus, onRefused: showRefused, onStopped: showSyncStopped,
+  });
   openLog(sync);
 }
 

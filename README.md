@@ -10,6 +10,7 @@ Built with plain HTML, CSS and JavaScript, with Firebase for Google sign-in and 
 
 - Sign in with Google to open your log, and sign out when you're done
 - See the same workouts on every device you sign in on, updated live
+- Add and delete exercises without a signal while the page is open. They sync by themselves later, and a status line shows what is still waiting
 - Log an exercise with its date, sets, reps, weight in pounds and an optional target rep range
 - See whether your reps were below, within or above the target
 - Track the days trained this week, Monday to Sunday, and click a day to log for it
@@ -28,7 +29,7 @@ To run it on your computer instead:
 3. Run `npm start`, then open http://localhost:4173.
 4. Click **Sign in with Google**, then **Add new account**, and make up a user. No real Google account is used.
 
-Press Control-C to stop it. The fake users and their workouts are erased, so you'll start fresh next time. You need an internet connection, because the Firebase library loads from Google.
+Press Control-C to stop it. The fake users and their workouts are erased, so you'll start fresh next time. If the page still shows you signed in after a restart, sign out and make up a new user, because the old one no longer exists and can't sync. You need an internet connection, because the Firebase library loads from Google.
 
 Opening `site/index.html` directly no longer works, because browsers block sign-in code in pages opened as files.
 
@@ -56,7 +57,9 @@ The tools `npm install` adds are only for running and testing on your computer. 
 
 Workouts are saved to your account in Firestore, Firebase's database, and appear on every device where you're signed in. The access rules in `firestore.rules` let only you reach them. With `npm start`, that database is a pretend one on your computer.
 
-Changes need a connection. If you close or reload the page before a change has synced, that change is lost. Logging without a signal is being built next.
+Changes are saved on your device first, then sent. If there's no signal, they wait there, even if you close the browser, and sync once the page is open and online. If the database refuses a change, a red box names it until you dismiss it.
+
+Opening the page still needs a connection. Workouts also stay on the device after you sign out, so don't use this version on a shared computer. Both are being worked on.
 
 Workouts saved in a browser by version 1.0 stay there unchanged, but aren't shown. Copying them into an account is still to come.
 
@@ -64,7 +67,7 @@ Workouts saved in a browser by version 1.0 stay there unchanged, but aren't show
 
 - Only the current week can be changed. Past weeks are saved but locked, and aren't shown.
 - Wednesday and Sunday are planned rest days, but a workout on either one still counts.
-- Entries can't be edited. Delete the entry and add it again.
+- Entries can't be edited. Delete the entry and add it again. The access rules accept a second copy of an entry only if it's identical, because the app may send one again after a dropped connection.
 
 The weekly goal, rest days and suggested exercises are at the top of `site/script.js`.
 
@@ -77,6 +80,7 @@ The weekly goal, rest days and suggested exercises are at the top of `site/scrip
 | `site/auth.js` | Signing in and out, and choosing which screen to show |
 | `site/firebase-config.js` | Which Firebase project the app uses |
 | `site/sync.js` | Saving to the account, and listening for changes from any device |
+| `site/waiting.js` | Remembering changes that haven't synced, and ones that were refused |
 | `site/script.js` | The form, calculations and drawing the page, in labeled sections |
 | `firestore.rules` | Who can read, add and delete workouts in the database |
 | `tests/` | Automated tests, and the local server they use |

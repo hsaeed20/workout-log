@@ -129,6 +129,10 @@ header {
   color: var(--muted);
 }
 
+#sync-status {
+  color: var(--muted);
+}
+
 #sign-out-button {
   flex-shrink: 0;
   border: 1px solid var(--border);
@@ -365,12 +369,25 @@ select {
   cursor: not-allowed;
 }
 
-/* Red box for problems with syncing */
-#sync-warning {
+/* Red boxes for problems with syncing */
+#sync-warning,
+#refused {
   padding: 12px;
   border: 1px solid var(--warning);
   background: var(--warning-surface);
   overflow-wrap: anywhere;
+}
+
+#refused-list {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}
+
+#dismiss-button {
+  border: 1px solid var(--warning);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
 }
 
 /* Weekly progress: the day count and a Monday to Sunday strip */
