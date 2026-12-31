@@ -16,6 +16,10 @@ _Avoid_: Workout (for a single exercise), record
 An added or deleted **Entry** that is saved on one device but hasn't reached the **Account** yet.
 _Avoid_: Pending workout, draft
 
+**Refused change**:
+An added or deleted **Entry** that the database didn't accept. It is shown until the person dismisses it.
+_Avoid_: Failed sync, error
+
 **Locked week**:
 Any week before the current one. Its **Entries** can't be added or deleted, but an **Unsynced change** made before the week ended still reaches the **Account**.
 _Avoid_: Closed week, archived week

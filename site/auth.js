@@ -96,7 +96,7 @@ function switchAccount(user, databaseTools) {
   sync = null;
   if (user === null) return;
   sync = startSync(databaseTools, user.uid, {
-    onEntries: showEntries, onStatus: showSyncStatus, onRefused: showRefused, onStopped: showSyncStopped,
+    onEntries: showEntries, onStatus: showSyncStatus, onStopped: showSyncStopped,
   });
   openLog(sync);
 }

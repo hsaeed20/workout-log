@@ -342,3 +342,74 @@ test("two open tabs stay matched, on and offline, including the error for a refu
   await otherTab.getByRole("button", { name: "Dismiss" }).click();
   for (const tab of [page, otherTab]) await expect(tab.getByRole("alert")).toBeHidden();
 });
+
+test("an Entry deleted elsewhere while others are still being sent causes no error", async ({ page, browser }) => {
+  const otherDevice = await openSecondDevice(browser, await openApp(page));
+  await expect(page.locator("#sync-status")).toHaveText("Everything is synced.");
+  await page.context().setOffline(true);
+  await addExercise(page, "Squat");
+  await addExercise(page, "Lunge");
+  await expect(exerciseNames(page)).toHaveText(["Lunge", "Squat"]);
+  await cutOffDatabase(page);
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(page.locator("#sync-status")).toHaveText("2 changes waiting for a connection.");
+
+  // Squat gets through, but Lunge is held back, like a connection that is barely working. The page sends
+  // both in one numbered batch, so this passes on the first part and keeps the rest for later.
+  let sendLunge;
+  await page.route("**/Write/**", (route) => {
+    const request = route.request();
+    const batch = new URLSearchParams(request.postData() ?? "");
+    const parts = Array.from({ length: Number(batch.get("count")) }, (_, n) => batch.get(`req${n}___data__`));
+    const split = parts.findIndex((part) => part?.includes("Lunge"));
+    if (split === -1) return route.continue();
+    const makeBatch = (list, start) => new URLSearchParams([
+      ["count", list.length], ["ofs", start], ...list.map((part, n) => [`req${n}___data__`, part]),
+    ]).toString();
+    const start = Number(batch.get("ofs"));
+    sendLunge = () => fetch(request.url(), {
+      method: "POST", headers: request.headers(), body: makeBatch(parts.slice(split), start + split),
+    });
+    return route.continue({ postData: makeBatch(parts.slice(0, split), start) });
+  });
+  await restoreDatabase(page);
+  await expect(exerciseNames(otherDevice)).toHaveText(["Squat"]);
+  await expect(page.locator("#sync-status")).toHaveText("Syncing 1 change…");
+  await deleteButton(otherDevice, "Squat").click();
+  await expect(exerciseNames(page)).toHaveText(["Lunge"]);
+
+  await sendLunge();
+  await expect(exerciseNames(otherDevice)).toHaveText(["Lunge"]);
+  await expect(page.locator("#sync-status")).toHaveText("Everything is synced.");
+  await expect(page.getByRole("alert")).toBeHidden();
+});
+
+test("the status doesn't say everything is synced once updates have stopped", async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator("#sync-status")).toHaveText("Everything is synced.");
+
+  // Asks for someone else's Entries, so the database really does end the connection for good.
+  await page.route("**/Listen/**", (route) => {
+    const body = route.request().postData();
+    return route.continue(body ? { postData: body.replace(/users%2F[^%]+/g, "users%2Fsomeone-else") } : {});
+  });
+  await page.reload();
+  await expect(page.getByText("Your workouts have stopped updating.")).toBeVisible();
+  await expect(page.locator("#sync-status")).toHaveText("Syncing has stopped.");
+
+  await page.context().setOffline(true);
+  await addExercise(page, "Squat");
+  await expect(page.locator("#sync-status")).toHaveText("Syncing has stopped. 1 change still waiting.");
+});
+
+test("clicking Delete twice quickly counts as one change", async ({ page }) => {
+  await openApp(page);
+  await addExercise(page, "Squat");
+  await expect(page.locator("#sync-status")).toHaveText("Everything is synced.");
+  await page.context().setOffline(true);
+  await deleteButton(page, "Squat").evaluate((button) => { button.click(); button.click(); });
+
+  await expect(exerciseNames(page)).toHaveCount(0);
+  await expect(page.locator("#sync-status")).toHaveText("1 change waiting for a connection.");
+});

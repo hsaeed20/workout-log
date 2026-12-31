@@ -162,26 +162,24 @@ function showEntries(list, isLoaded) {
   render();
 }
 
-// Describes how many changes haven't synced. The connection is "online", "offline" or "connecting".
-// While the refused box shows, it doesn't claim that everything synced.
-function describeSync(count, connection) {
-  if (count === 0) {
-    if (connection === "online") return refusedBox.hidden ? "Everything is synced." : "Nothing is waiting to sync.";
-    return connection === "offline" ? "You're offline. Nothing is waiting to sync." : "Connecting…";
-  }
+// Describes how many changes haven't synced. After a refusal, it doesn't claim that everything synced.
+function describeSync(count, connection, hasRefused) {
   const changes = `${count} ${count === 1 ? "change" : "changes"}`;
-  return connection === "online" ? `Syncing ${changes}…` : `${changes} waiting for a connection.`;
+  if (connection === "stopped") return `Syncing has stopped.${count > 0 ? ` ${changes} still waiting.` : ""}`;
+  if (count > 0) return connection === "online" ? `Syncing ${changes}…` : `${changes} waiting for a connection.`;
+  if (connection === "online") return hasRefused ? "Nothing is waiting to sync." : "Everything is synced.";
+  return connection === "offline" ? "You're offline. Nothing is waiting to sync." : "Connecting…";
 }
 
-// Called when the number of Unsynced changes or the connection changes. The same text isn't
+// Called when the Unsynced changes, the refused ones or the connection change. The same text isn't
 // set twice, so a screen reader doesn't repeat it.
-function showSyncStatus(count, connection) {
-  const text = describeSync(count, connection);
+function showSyncStatus(count, connection, refused) {
+  showRefused(refused);
+  const text = describeSync(count, connection, refused.length > 0);
   if (syncStatus.textContent !== text) syncStatus.textContent = text;
 }
 
-// Called with the changes the database refused. An unchanged list isn't redrawn, so a screen reader
-// doesn't repeat it.
+// Shows the refused changes. An unchanged list isn't redrawn, so a screen reader doesn't repeat it.
 function showRefused(changes) {
   const lines = changes.map(({ type, entry }) => (
     `${type === "add" ? "Not added" : "Not deleted"}: ${describeEntry(entry)}`

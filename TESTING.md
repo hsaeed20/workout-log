@@ -1,7 +1,7 @@
 # Manual test cases
 
 Run `npm test` first. It covers signing in and out, adding, deleting, reloading, syncing,
-weekly progress and the access rules automatically. This checklist covers the rest, and is good for quick checks by hand.
+logging offline, refused changes, weekly progress and the access rules automatically. This checklist covers the rest, and is good for quick checks by hand.
 
 Run these in the browser before committing a change. Tick each box as it passes,
 then clear the ticks before the next run.
@@ -129,4 +129,5 @@ Workouts added here are kept, so delete the test ones afterward.
 - Typing `1.` for reps is saved as 1 (harmless)
 - The page can't be opened or refreshed without a connection, until #7
 - Workouts stay on the device after signing out, until #8
+- If an entry is saved, the connection drops before the app hears back, and another device deletes it first, it comes back. Delete it again
 - If a sign-in stops working, the status says changes are "waiting for a connection" instead of asking to sign in again

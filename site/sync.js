@@ -26,12 +26,12 @@ function rememberLoaded(accountId) {
   }
 }
 
-// Starts listening for an Account's Entries. onEntries gets the list each time it changes on any
-// device, and whether it has fully loaded. onStatus gets how many changes are unsynced, and the
-// connection: "online", "offline" or "connecting". onRefused gets the changes the database refused.
-// onStopped runs if the database ends the connection for good.
-// Returns the ways to change the list, and stop() to end it.
-export function startSync({ database, firestore }, accountId, { onEntries, onStatus, onRefused, onStopped }) {
+// Starts syncing an Account's Entries, and returns the ways to change them.
+// - onEntries: the list, and whether it has fully loaded
+// - onStatus: how many changes are unsynced, the connection ("online", "offline", "connecting" or
+//   "stopped"), and the refused changes
+// - onStopped: the database ended the connection for good
+export function startSync({ database, firestore }, accountId, { onEntries, onStatus, onStopped }) {
   const { collection, deleteDoc, doc, getDocsFromCache, onSnapshot, setDoc, waitForPendingWrites } = firestore;
   const saved = collection(database, "users", accountId, "entries");
   let hasLoaded = hasLoadedBefore(accountId);
@@ -39,27 +39,23 @@ export function startSync({ database, firestore }, accountId, { onEntries, onSta
   let isStopped = false;
   let hasAnswered = false; // whether the database has answered since the page opened
   let isReachable = false;
+  let hasEnded = false; // whether the database ended the connection for good
 
-  // Reports the count and the connection.
+  // Reports the count, the connection and the refused changes.
   function reportStatus() {
     if (isStopped) return; // the Account has signed out
     let connection = "online";
     if (!isReachable) connection = hasAnswered ? "offline" : "connecting";
     if (!navigator.onLine) connection = "offline";
-    onStatus(changes.waiting().length, connection);
-  }
-
-  // Reports the refused changes, then the status, because its wording depends on them.
-  function reportRefused() {
-    if (!isStopped) onRefused(changes.refused().map(([, change]) => change));
-    reportStatus();
+    if (hasEnded) connection = "stopped";
+    onStatus(changes.waiting().length, connection, changes.refused().map(([, change]) => change));
   }
 
   // Forgets an accepted change, or keeps a refused one so it can be shown.
   function finish(id, isAccepted) {
     if (isAccepted) changes.remove(id);
     else changes.refuse(id);
-    reportRefused();
+    reportStatus();
   }
 
   // Records a change and sends it, then finishes it once the database accepts or refuses it.
@@ -93,24 +89,34 @@ export function startSync({ database, firestore }, accountId, { onEntries, onSta
     }
   }
 
+  // Finishes additions the database has confirmed, without waiting for the rest. Otherwise, one that
+  // another device then deletes would look refused.
+  function finishConfirmed(snapshot) {
+    const confirmed = new Set(snapshot.docs.filter((item) => !item.metadata.hasPendingWrites).map((item) => item.id));
+    for (const [id, { type, entry }] of changes.waiting()) {
+      if (type === "add" && confirmed.has(entry.id)) finish(id, true);
+    }
+  }
+
   // The tab that made a change may close before it syncs, so this one watches it too.
   const changes = openWaitingList(accountId, (savedId) => {
-    reportRefused();
+    reportStatus();
     if (savedId) setTimeout(() => finishEarlier([savedId]), OTHER_TAB_DELAY_MS);
   });
   const leftOver = changes.waiting().map(([id]) => id);
 
   window.addEventListener("online", reportStatus);
   window.addEventListener("offline", reportStatus);
-  reportRefused();
+  reportStatus();
 
   // The first list comes from this device, and may be only part of the log if it never fully loaded
   // here. Metadata changes are needed to hear when the database answers.
   const stopListening = onSnapshot(saved, { includeMetadataChanges: true }, (snapshot) => {
     isReachable = !snapshot.metadata.fromCache;
     hasAnswered ||= isReachable;
+    finishConfirmed(snapshot);
     reportStatus();
-    const justLoaded = !hasLoaded && !snapshot.metadata.fromCache;
+    const justLoaded = !hasLoaded && isReachable;
     if (!isFirst && !justLoaded && snapshot.docChanges().length === 0) return;
     if (isFirst) finishEarlier(leftOver); // the database is now open for this Account
     isFirst = false;
@@ -119,20 +125,31 @@ export function startSync({ database, firestore }, accountId, { onEntries, onSta
       rememberLoaded(accountId);
     }
     onEntries(snapshot.docs.map((item) => ({ id: item.id, ...item.data() })), hasLoaded);
-  }, onStopped);
+  }, (error) => {
+    hasEnded = true;
+    if (isFirst) finishEarlier(leftOver);
+    reportStatus();
+    onStopped(error);
+  });
 
-  // Both show on this device right away, and finish once the database accepts the change.
   return {
+    // Adds an Entry. It shows on this device right away.
     add(entry) {
       const id = crypto.randomUUID();
       const data = { ...entry, loggedAt: Date.now() };
       return track({ type: "add", entry: { id, ...data } }, () => setDoc(doc(saved, id), data));
     },
-    remove: (entry) => track({ type: "delete", entry }, () => deleteDoc(doc(saved, entry.id))),
+    // Deletes an Entry, unless that is already waiting, such as after a double click.
+    async remove(entry) {
+      if (changes.waiting().some(([, { type, entry: { id } }]) => type === "delete" && id === entry.id)) return;
+      await track({ type: "delete", entry }, () => deleteDoc(doc(saved, entry.id)));
+    },
+    // Forgets the refused changes, once the person has seen them.
     dismissRefused() {
       for (const [id] of changes.refused()) changes.remove(id);
-      reportRefused();
+      reportStatus();
     },
+    // Ends syncing, such as when the Account signs out.
     stop() {
       isStopped = true;
       stopListening();
