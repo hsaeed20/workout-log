@@ -11,9 +11,13 @@ export default defineConfig({
     baseURL: "http://localhost:4173",
     timezoneId: "America/Chicago",
     locale: "en-US",
-    // Blocks the real Firebase project, so no test can reach real workouts.
+    // Blocks the real Firebase project, so no test can reach real workouts. Connecting directly matters,
+    // because a proxy on this computer, such as a website blocker's, would skip the block.
     launchOptions: {
-      args: ["--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.firebaseapp.com ~NOTFOUND"],
+      args: [
+        "--host-resolver-rules=MAP *.googleapis.com ~NOTFOUND, MAP *.firebaseapp.com ~NOTFOUND",
+        "--proxy-server=direct://",
+      ],
     },
   },
   webServer: {
